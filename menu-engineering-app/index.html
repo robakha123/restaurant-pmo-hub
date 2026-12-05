@@ -2318,5 +2318,183 @@
       renderAll();
     });
   </script>
+  <!-- ========================================================= -->
+  <!-- AUTH SCREEN (LOGIN / REGISTER) + SERVER SYNC              -->
+  <!-- ========================================================= -->
+  <div id="auth-overlay" class="fixed inset-0 z-[200] bg-[#F7F7F8] flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 sm:p-8 shadow-2xl border border-[#E5E7EB] space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl hero-gradient text-white flex items-center justify-center font-black text-2xl shadow-lg">م</div>
+        <h2 class="text-2xl font-black text-[#18181B]">منيو برو | Menu Pro</h2>
+        <p id="auth-subtitle" class="text-xs text-[#52525B]">سجّل دخولك للوصول إلى قائمة مطعمك وتكاليفك من أي جهاز</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 bg-[#F7F7F8] p-1 rounded-2xl border border-[#E5E7EB]">
+        <button type="button" id="tab-login" onclick="setAuthMode('login')" class="py-2 rounded-xl text-xs font-extrabold bg-[#8E110B] text-white transition">تسجيل الدخول</button>
+        <button type="button" id="tab-register" onclick="setAuthMode('register')" class="py-2 rounded-xl text-xs font-bold text-[#52525B] transition">إنشاء حساب مطعم</button>
+      </div>
+
+      <form id="auth-form" onsubmit="submitAuthForm(event)" class="space-y-3.5">
+        <div id="field-restaurant" class="hidden">
+          <label class="block text-xs font-bold mb-1 text-[#52525B]">اسم المطعم أو الكافيه</label>
+          <input id="auth-restaurant" type="text" placeholder="مثال: مطعم القرية التركية" class="clean-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1 text-[#52525B]">البريد الإلكتروني</label>
+          <input id="auth-email" type="email" required placeholder="name@restaurant.com" dir="ltr" class="clean-input w-full rounded-xl px-3.5 py-2.5 text-sm text-left" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1 text-[#52525B]">كلمة المرور</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="••••••••" dir="ltr" class="clean-input w-full rounded-xl px-3.5 py-2.5 text-sm text-left" />
+        </div>
+        <p id="auth-error" class="hidden text-xs font-bold text-[#8E110B] bg-red-50 border border-red-200 rounded-xl p-2.5 text-center"></p>
+        <button id="auth-submit-btn" type="submit" class="btn-primary w-full py-3 rounded-2xl text-sm font-extrabold shadow-md">دخول</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const AUTH_TOKEN_KEY = 'menu_pro_auth_token';
+    let authMode = 'login';
+    let currentUser = null;
+    let syncTimer = null;
+
+    function getAuthToken() {
+      return localStorage.getItem(AUTH_TOKEN_KEY) || '';
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isReg = mode === 'register';
+      document.getElementById('field-restaurant').classList.toggle('hidden', !isReg);
+      document.getElementById('auth-restaurant').required = isReg;
+      document.getElementById('auth-submit-btn').textContent = isReg ? 'إنشاء الحساب والبدء مجاناً' : 'دخول';
+      document.getElementById('tab-login').className = !isReg
+        ? 'py-2 rounded-xl text-xs font-extrabold bg-[#8E110B] text-white transition'
+        : 'py-2 rounded-xl text-xs font-bold text-[#52525B] transition';
+      document.getElementById('tab-register').className = isReg
+        ? 'py-2 rounded-xl text-xs font-extrabold bg-[#8E110B] text-white transition'
+        : 'py-2 rounded-xl text-xs font-bold text-[#52525B] transition';
+      document.getElementById('auth-error').classList.add('hidden');
+    }
+
+    async function submitAuthForm(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('auth-error');
+      const btn = document.getElementById('auth-submit-btn');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+
+      const payload = {
+        email: document.getElementById('auth-email').value.trim(),
+        password: document.getElementById('auth-password').value
+      };
+      if (authMode === 'register') {
+        payload.restaurant_name = document.getElementById('auth-restaurant').value.trim();
+      }
+
+      try {
+        const res = await fetch(authMode === 'register' ? '/api/register' : '/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'فشل تسجيل الدخول');
+
+        localStorage.setItem(AUTH_TOKEN_KEY, data.token);
+        await loadAuthenticatedApp();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ربط الحفظ التلقائي بالسيرفر (SQLite)
+    const _localSaveState = saveState;
+    saveState = function () {
+      _localSaveState();
+      const token = getAuthToken();
+      if (!token) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        fetch('/api/data', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({ state })
+        }).catch(console.error);
+      }, 350);
+    };
+
+    function injectLogoutButton(user) {
+      if (document.getElementById('btn-logout-user')) return;
+      const bar = document.querySelector('.hero-gradient .border-t');
+      if (!bar) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'flex items-center gap-2';
+      wrap.innerHTML = `
+        <span class="text-xs font-bold text-white/90">${user.restaurant_name}</span>
+        <button id="btn-logout-user" onclick="logoutUser()" class="hero-glass hover:bg-white/25 px-3 py-1.5 rounded-2xl text-xs font-bold flex items-center gap-1 transition">
+          <span>خروج</span>
+        </button>
+      `;
+      bar.appendChild(wrap);
+    }
+
+    async function logoutUser() {
+      const token = getAuthToken();
+      if (token) {
+        await fetch('/api/logout', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token }
+        }).catch(() => {});
+      }
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    async function loadAuthenticatedApp() {
+      const token = getAuthToken();
+      const overlay = document.getElementById('auth-overlay');
+      if (!token) {
+        overlay.classList.remove('hidden');
+        return;
+      }
+      try {
+        const res = await fetch('/api/me', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (!res.ok) throw new Error('unauthorized');
+        const data = await res.json();
+        currentUser = data.user;
+
+        if (data.state && data.state.items) {
+          state = data.state;
+        } else {
+          state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+          state.branches[0].name = currentUser.restaurant_name;
+          state.plan = currentUser.plan || 'free';
+          saveState();
+        }
+
+        overlay.classList.add('hidden');
+        injectLogoutButton(currentUser);
+        renderAll();
+      } catch (e) {
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        overlay.classList.remove('hidden');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAuthenticatedApp();
+    });
+  </script>
 </body>
 </html>
