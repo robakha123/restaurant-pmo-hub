@@ -149,6 +149,124 @@ app.post('/api/data', (req, res) => {
 
   res.json({ ok: true });
 });
+// =========================================================
+// ADMIN PANEL (لوحة تحكم الإدارة)
+// =========================================================
+const ADMIN_KEY = process.env.ADMIN_KEY || 'ApexAdmin2026';
+
+function isAdmin(req) {
+  return req.headers['x-admin-key'] === ADMIN_KEY;
+}
+
+app.get('/api/admin/users', (req, res) => {
+  if (!isAdmin(req)) return res.status(403).json({ error: 'كلمة سر الإدارة غير صحيحة' });
+  const users = db.prepare('SELECT id, restaurant_name, email, plan, created_at FROM users ORDER BY id DESC').all();
+  res.json({ users });
+});
+
+app.post('/api/admin/users/:id/plan', (req, res) => {
+  if (!isAdmin(req)) return res.status(403).json({ error: 'غير مصرح' });
+  const { plan } = req.body || {};
+  if (!['free', 'pro', 'enterprise'].includes(plan)) {
+    return res.status(400).json({ error: 'باقة غير صالحة' });
+  }
+  db.prepare('UPDATE users SET plan = ? WHERE id = ?').run(plan, Number(req.params.id));
+  res.json({ ok: true });
+});
+
+app.get('/admin', (req, res) => {
+  res.send(`<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إدارة منيو برو | Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>body { font-family: 'Cairo', sans-serif; }</style>
+</head>
+<body class="bg-[#F7F7F8] text-[#18181B] min-h-screen p-4 sm:p-8">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <div class="bg-gradient-to-l from-[#4A0404] to-[#8E110B] text-white rounded-3xl p-6 flex items-center justify-between shadow-lg">
+      <div>
+        <h1 class="text-2xl font-black">لوحة إدارة منيو برو</h1>
+        <p class="text-xs text-white/80 mt-1">تفعيل وإدارة اشتراكات المطاعم</p>
+      </div>
+      <span id="total-count" class="bg-white/20 px-4 py-1.5 rounded-full text-xs font-bold">0 مطعم</span>
+    </div>
+
+    <div id="login-box" class="bg-white rounded-3xl p-6 border border-[#E5E7EB] max-w-md mx-auto space-y-4 shadow-sm">
+      <h2 class="text-base font-bold">تسجيل دخول الإدارة</h2>
+      <input id="admin-key-input" type="password" placeholder="أدخل كلمة سر الإدارة" class="w-full border border-[#D4D4D8] rounded-xl px-4 py-2.5 text-sm" />
+      <p id="err-msg" class="hidden text-xs text-red-600 font-bold"></p>
+      <button onclick="loadUsers()" class="w-full bg-[#8E110B] hover:bg-[#4A0404] text-white font-bold py-2.5 rounded-xl text-sm">دخول</button>
+    </div>
+
+    <div id="users-box" class="hidden bg-white rounded-3xl p-5 border border-[#E5E7EB] shadow-sm overflow-x-auto">
+      <table class="w-full text-right text-sm">
+        <thead>
+          <tr class="border-b border-[#E5E7EB] text-[#52525B] text-xs">
+            <th class="py-3 px-2">المطعم</th>
+            <th class="py-3 px-2">الإيميل</th>
+            <th class="py-3 px-2">تاريخ التسجيل</th>
+            <th class="py-3 px-2">الباقة الحالية</th>
+            <th class="py-3 px-2">تغيير الباقة</th>
+          </tr>
+        </thead>
+        <tbody id="users-tbody" class="divide-y divide-[#E5E7EB]"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let adminKey = '';
+
+    async function loadUsers() {
+      adminKey = document.getElementById('admin-key-input').value.trim();
+      const err = document.getElementById('err-msg');
+      err.classList.add('hidden');
+
+      const res = await fetch('/api/admin/users', { headers: { 'x-admin-key': adminKey } });
+      if (!res.ok) {
+        err.textContent = 'كلمة السر غير صحيحة';
+        err.classList.remove('hidden');
+        return;
+      }
+      const data = await res.json();
+      document.getElementById('login-box').classList.add('hidden');
+      document.getElementById('users-box').classList.remove('hidden');
+      document.getElementById('total-count').textContent = data.users.length + ' مطعم';
+
+      const labels = { free: 'مجانية', pro: 'الأعمال (Pro)', enterprise: 'المؤسسات (Enterprise)' };
+      document.getElementById('users-tbody').innerHTML = data.users.map(u => \`
+        <tr>
+          <td class="py-3 px-2 font-bold">\${u.restaurant_name}</td>
+          <td class="py-3 px-2 text-xs text-[#52525B]">\${u.email}</td>
+          <td class="py-3 px-2 text-xs text-[#52525B]">\${u.created_at.slice(0, 10)}</td>
+          <td class="py-3 px-2"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#F7F7F8] border">\${labels[u.plan] || u.plan}</span></td>
+          <td class="py-3 px-2">
+            <select onchange="changePlan(\${u.id}, this.value)" class="border border-[#D4D4D8] rounded-lg px-2 py-1 text-xs font-bold">
+              <option value="free" \${u.plan === 'free' ? 'selected' : ''}>مجانية (Free)</option>
+              <option value="pro" \${u.plan === 'pro' ? 'selected' : ''}>الأعمال (Pro)</option>
+              <option value="enterprise" \${u.plan === 'enterprise' ? 'selected' : ''}>المؤسسات (Enterprise)</option>
+            </select>
+          </td>
+        </tr>
+      \`).join('');
+    }
+
+    async function changePlan(id, plan) {
+      await fetch('/api/admin/users/' + id + '/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+        body: JSON.stringify({ plan })
+      });
+      loadUsers();
+    }
+  </script>
+</body>
+</html>`);
+});
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
