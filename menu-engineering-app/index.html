@@ -2495,6 +2495,40 @@
     window.addEventListener('DOMContentLoaded', () => {
       loadAuthenticatedApp();
     });
+    // إخفاء شريط تبديل الباقات التجريبي ومنع التبديل المجاني
+    function enforceRealSubscription() {
+      const freePill = document.getElementById('plan-pill-free');
+      if (freePill && freePill.parentElement) {
+        freePill.parentElement.classList.add('hidden');
+      }
+      if (currentUser) {
+        state.plan = currentUser.plan || 'free';
+        if (state.plan === 'free') {
+          state.analysisScope = 'ALL';
+          if (state.branches && state.branches[0]) state.activeBranch = state.branches[0].id;
+        }
+      }
+    }
+
+    switchPlan = function(planKey) {
+      const activePlan = (currentUser && currentUser.plan) ? currentUser.plan : 'free';
+      if (planKey === activePlan) {
+        showToast('أنت تستخدم هذه الباقة حالياً');
+        return;
+      }
+      if (planKey === 'free') {
+        showToast('حسابك على الباقة المجانية حالياً');
+        return;
+      }
+      showToast('لتفعيل هذه الباقة، يرجى إتمام الترقية عبر CliQ');
+    };
+
+    const _origLoadAuth = loadAuthenticatedApp;
+    loadAuthenticatedApp = async function() {
+      await _origLoadAuth();
+      enforceRealSubscription();
+      renderAll();
+    };
   </script>
 </body>
 </html>
