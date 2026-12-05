@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منيو برو | Menu Pro - هندسة القوائم</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Font: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- SheetJS for real .xlsx Excel Templates, Import & Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --crimson-deep: #4A0404;
+      --crimson-mid: #8E110B;
+      --burnt-orange: #DF4A16;
+      --canvas-bg: #F7F7F8;
+      --card-bg: #FFFFFF;
+      --border-subtle: #E5E7EB;
+      --ink-primary: #18181B;
+      --ink-secondary: #52525B;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--canvas-bg);
+      color: var(--ink-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Rich Crimson-to-Burnt-Orange Hero Header */
+    .hero-gradient {
+      background: linear-gradient(135deg, #4A0404 0%, #8E110B 52%, #DF4A16 100%);
+    }
+
+    .hero-dial-card {
+      background: linear-gradient(160deg, #4A0404 0%, #8E110B 50%, #DF4A16 100%);
+      color: #FFFFFF;
+      box-shadow: 0 20px 45px rgba(74, 4, 4, 0.22);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #8E110B 0%, #DF4A16 100%);
+      color: #FFFFFF;
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    /* Pure White Clean Cards */
+    .surface-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      box-shadow: 0 4px 18px rgba(24, 24, 27, 0.04);
+      color: #18181B;
+    }
+
+    .hero-glass {
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    /* Floating Bottom Navigation */
+    .floating-nav-pill {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid #E5E7EB;
+      box-shadow: 0 14px 36px rgba(24, 24, 27, 0.14);
+    }
+
+    /* Clean Inputs */
+    .clean-input {
+      background: #F7F7F8;
+      border: 1px solid #D4D4D8;
+      color: #18181B;
+      transition: all 0.2s ease;
+    }
+    .clean-input:focus {
+      outline: none;
+      background: #FFFFFF;
+      border-color: #8E110B;
+      box-shadow: 0 0 0 3px rgba(142, 17, 11, 0.12);
+    }
+
+    /* Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #E5E7EB;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid #8E110B;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(74, 4, 4, 0.25);
+    }
+
+    .view-section {
+      animation: fadeUp 0.22s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F1F3; }
+    ::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 999px; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #kitchen-print-area, #kitchen-print-area * { visibility: visible; color: #111111 !important; }
+      #kitchen-print-area {
+        position: fixed; inset: 0; background: #FFFFFF !important; padding: 24px;
+        border: none !important; box-shadow: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="pb-28 selection:bg-[#8E110B] selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- TOP HERO HEADER & PLAN SWITCHER BAR                       -->
+  <!-- ========================================================= -->
+  <div class="hero-gradient pt-4 sm:pt-6 pb-14 text-white">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-4">
+
+      <!-- Row 1: Brand + Quick Plan Switcher -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-white text-[#8E110B] flex items-center justify-center shadow-lg font-black text-xl shrink-0">
+              م
+            </div>
+            <div>
+              <h1 class="text-lg sm:text-2xl font-black tracking-tight leading-tight">
+                منيو برو <span class="text-white/80 font-semibold text-xs sm:text-base">| Menu Pro</span>
+              </h1>
+              <p class="text-[11px] sm:text-xs text-white/80">هندسة القوائم وضبط التكاليف للمطاعم والكافيهات (د.أ)</p>
+            </div>
+          </div>
+
+          <!-- Mobile Plan Modal Trigger -->
+          <button onclick="openPlansModal()" class="lg:hidden hero-glass px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5">
+            <i data-lucide="crown" class="w-3.5 h-3.5"></i>
+            <span id="mobile-plan-label">الأعمال</span>
+          </button>
+        </div>
+
+        <!-- Quick Interactive Plan Switcher Pill (1-tap testing of Free / Pro / Enterprise) -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="hero-glass rounded-2xl p-1 flex items-center gap-1 text-xs">
+            <button onclick="switchPlan('free')" id="plan-pill-free" class="px-2.5 sm:px-3 py-1.5 rounded-xl font-bold transition-all">مجانية (0 د.أ)</button>
+            <button onclick="switchPlan('pro')" id="plan-pill-pro" class="px-2.5 sm:px-3 py-1.5 rounded-xl font-bold transition-all">الأعمال (7.10 د.أ)</button>
+            <button onclick="switchPlan('enterprise')" id="plan-pill-enterprise" class="px-2.5 sm:px-3 py-1.5 rounded-xl font-bold transition-all">المؤسسات (10.65 د.أ)</button>
+          </div>
+          <button onclick="openPlansModal()" class="hidden lg:flex hero-glass hover:bg-white/20 px-3 py-2 rounded-2xl text-xs font-extrabold items-center gap-1.5 transition">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            مقارنة الباقات
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Branch Selector + Dine-in / Delivery Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-white/15">
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Branch Selector -->
+          <div class="hero-glass rounded-2xl px-3 py-1.5 flex items-center gap-2">
+            <i data-lucide="map-pin" class="w-4 h-4 text-white/90"></i>
+            <select id="branch-selector" onchange="onBranchChange(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-white focus:outline-none cursor-pointer"></select>
+          </div>
+
+          <!-- Add Branch Button (Enterprise Only) -->
+          <button onclick="handleAddBranchClick()" id="btn-add-branch" class="hero-glass hover:bg-white/20 rounded-2xl px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>فرع جديد</span>
+            <span id="lock-add-branch" class="hidden text-[10px] bg-white/20 px-1.5 py-0.5 rounded-md">🔒</span>
+          </button>
+        </div>
+
+        <!-- Mode Toggle: Dine-In vs Delivery -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="hero-glass rounded-2xl p-1 flex items-center gap-1">
+            <button id="btn-mode-dinein" onclick="setOperatingMode('dinein')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+              <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
+              الصالة
+            </button>
+            <button id="btn-mode-delivery" onclick="setOperatingMode('delivery')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+              <i data-lucide="bike" class="w-3.5 h-3.5"></i>
+              التوصيل
+            </button>
+          </div>
+
+          <!-- Delivery Commission Input -->
+          <div id="delivery-commission-bar" class="hidden hero-glass rounded-2xl px-3 py-1.5 items-center gap-1.5">
+            <span class="text-xs text-white/90">العمولة:</span>
+            <input id="global-delivery-comm" type="number" step="any" min="0" inputmode="decimal" value="25" oninput="updateGlobalCommission(this.value)" class="w-14 bg-white text-[#18181B] text-center rounded-lg px-1 py-0.5 text-xs font-extrabold tabular-nums focus:outline-none" />
+            <span class="text-xs font-bold">%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Free Plan Weekly Quota Banner (Visible only on Free Plan) -->
+      <div id="free-quota-banner" class="hidden hero-glass rounded-2xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs font-bold">
+          <i data-lucide="clock" class="w-4 h-4 shrink-0"></i>
+          <span id="free-quota-text">الباقة المجانية: 0 / 10 وصفات مضافة هذا الأسبوع</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-32 h-2 bg-white/25 rounded-full overflow-hidden">
+            <div id="free-quota-bar" class="h-full bg-white rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <button onclick="openPlansModal()" class="bg-white text-[#8E110B] px-3 py-1 rounded-xl text-[11px] font-extrabold shrink-0">ترقية الباقة</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MAIN CONTENT CONTAINER                                    -->
+  <!-- ========================================================= -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 -mt-8">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: DASHBOARD (لوحة المؤشرات)                          -->
+    <!-- ========================================================= -->
+    <section id="view-dashboard" class="view-section space-y-5">
+
+      <!-- Scope Selector Bar (Restaurant vs Group — Pro & Enterprise) -->
+      <div class="surface-card rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs font-extrabold text-[#18181B]">
+          <i data-lucide="filter" class="w-4 h-4 text-[#8E110B]"></i>
+          <span>نطاق التحليل:</span>
+        </div>
+        <div id="dashboard-scope-chips" class="flex flex-wrap items-center gap-2"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Hero Circular Gauge Card -->
+        <div class="lg:col-span-5 hero-dial-card rounded-3xl p-6 flex flex-col items-center justify-center relative overflow-hidden">
+          <div class="w-full flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-white/90" id="dial-mode-label">وضع الصالة (Dine-in)</span>
+            <button onclick="toggleDialMetric()" class="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1 rounded-full font-bold transition border border-white/25">
+              تبديل المؤشر
+            </button>
+          </div>
+
+          <!-- SVG Circular Gauge -->
+          <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center my-1">
+            <svg viewBox="0 0 280 280" class="w-full h-full drop-shadow-xl">
+              <circle cx="140" cy="140" r="124" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+              <g id="dial-outer-ticks"></g>
+              <circle cx="140" cy="140" r="95" fill="none" stroke="#FFFFFF" stroke-width="15" opacity="0.98" />
+              <g id="dial-inner-ticks"></g>
+              <circle id="dial-black-arc" cx="140" cy="140" r="109" fill="none" stroke="#18181B" stroke-width="13" stroke-linecap="round"
+                stroke-dasharray="684.87" stroke-dashoffset="480" transform="rotate(-90 140 140)"
+                style="transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);" />
+              <circle cx="140" cy="140" r="75" fill="rgba(74, 4, 4, 0.62)" />
+            </svg>
+
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+              <span id="dial-main-value" class="text-4xl font-black tabular-nums tracking-tight text-white">0.0%</span>
+              <span id="dial-main-title" class="text-xs font-bold text-white/95 mt-1">متوسط تكلفة الطعام</span>
+              <span id="dial-target-badge" class="mt-2 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-white text-[#8E110B]">المستهدف ≤ 32%</span>
+            </div>
+          </div>
+
+          <!-- KPI Strip inside Hero Card -->
+          <div class="w-full grid grid-cols-3 gap-2 pt-4 mt-2 border-t border-white/20 text-center">
+            <div>
+              <p class="text-[11px] text-white/80">الإيرادات</p>
+              <p id="hero-total-revenue" class="text-base sm:text-lg font-black tabular-nums mt-0.5">0.00</p>
+            </div>
+            <div class="border-x border-white/20">
+              <p class="text-[11px] text-white/80">صافي الربح</p>
+              <p id="hero-total-profit" class="text-base sm:text-lg font-black tabular-nums mt-0.5">0.00</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-white/80">متوسط الهامش</p>
+              <p id="hero-avg-cm" class="text-base sm:text-lg font-black tabular-nums mt-0.5">0.00</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Margin Erosion Radar + 4 Quadrant Cards -->
+        <div class="lg:col-span-7 space-y-5">
+
+          <!-- Margin Erosion Radar -->
+          <div class="surface-card rounded-3xl p-5">
+            <div class="flex items-center justify-between mb-3.5">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-[#4A0404] text-white flex items-center justify-center">
+                  <i data-lucide="radar" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="text-base font-extrabold text-[#18181B]">رادار تآكل الهامش</h2>
+                  <p class="text-xs text-[#52525B]">أصناف تجاوزت نسبة التكلفة المستهدفة (32%)</p>
+                </div>
+              </div>
+              <span id="erosion-count-badge" class="px-3 py-1 rounded-full bg-[#F7F7F8] border border-[#E5E7EB] text-[#8E110B] text-xs font-extrabold tabular-nums">0 تنبيهات</span>
+            </div>
+            <div id="erosion-alerts-list" class="space-y-2.5 max-h-48 overflow-y-auto pl-1"></div>
+          </div>
+
+          <!-- 4 Quadrant Summary Cards -->
+          <div class="grid grid-cols-2 gap-3.5">
+            <div onclick="switchView('matrix')" class="surface-card rounded-3xl p-4 cursor-pointer hover:border-[#8E110B] transition">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold bg-[#8E110B] text-white px-2.5 py-0.5 rounded-full">النجوم ★</span>
+                <span class="text-xs font-semibold text-[#52525B]">Stars</span>
+              </div>
+              <p id="count-stars" class="text-3xl font-black tabular-nums text-[#18181B]">0</p>
+              <p class="text-[11px] text-[#52525B] mt-1">ربحية عالية ومبيعات عالية</p>
+            </div>
+
+            <div onclick="switchView('matrix')" class="surface-card rounded-3xl p-4 cursor-pointer hover:border-[#DF4A16] transition">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold bg-[#DF4A16] text-white px-2.5 py-0.5 rounded-full">أحصنة العمل ⚡</span>
+                <span class="text-xs font-semibold text-[#52525B]">Plowhorses</span>
+              </div>
+              <p id="count-plowhorses" class="text-3xl font-black tabular-nums text-[#18181B]">0</p>
+              <p class="text-[11px] text-[#52525B] mt-1">مبيعات عالية وربحية أقل</p>
+            </div>
+
+            <div onclick="switchView('matrix')" class="surface-card rounded-3xl p-4 cursor-pointer hover:border-[#18181B] transition">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold bg-[#18181B] text-white px-2.5 py-0.5 rounded-full">الألغاز 💎</span>
+                <span class="text-xs font-semibold text-[#52525B]">Puzzles</span>
+              </div>
+              <p id="count-puzzles" class="text-3xl font-black tabular-nums text-[#18181B]">0</p>
+              <p class="text-[11px] text-[#52525B] mt-1">ربحية عالية ومبيعات منخفضة</p>
+            </div>
+
+            <div onclick="switchView('matrix')" class="surface-card rounded-3xl p-4 cursor-pointer hover:border-[#4A0404] transition">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold bg-[#F7F7F8] border border-[#D4D4D8] text-[#4A0404] px-2.5 py-0.5 rounded-full">الضعيفة ⚠️</span>
+                <span class="text-xs font-semibold text-[#52525B]">Dogs</span>
+              </div>
+              <p id="count-dogs" class="text-3xl font-black tabular-nums text-[#18181B]">0</p>
+              <p class="text-[11px] text-[#52525B] mt-1">تحتاج إعادة هندسة أو إيقاف</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: RAW MATERIALS / INGREDIENTS (المواد الأولية)       -->
+    <!-- ========================================================= -->
+    <section id="view-ingredients" class="view-section hidden space-y-5">
+      <div class="surface-card rounded-3xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-black text-[#18181B]">المواد الأولية ومحرك الهدر (Yield %)</h2>
+            <p class="text-xs sm:text-sm text-[#52525B] mt-0.5">تعديل سعر أي مادة أو نسبة الصافي يعيد حساب تكلفة جميع الوصفات فوراً.</p>
+          </div>
+          <button onclick="openIngredientModal()" class="btn-primary font-extrabold px-5 py-2.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 shrink-0 text-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            إضافة مادة أولية
+          </button>
+        </div>
+
+        <!-- Excel Toolbar for Ingredients -->
+        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-[#E5E7EB]">
+          <button onclick="handleExcelAction('downloadIngTemplate')" class="excel-btn clean-input hover:bg-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="file-down" class="w-4 h-4 text-[#8E110B]"></i>
+            <span>تحميل قالب إكسل المواد الأولية (.xlsx)</span>
+            <span class="excel-lock hidden text-[10px]">🔒</span>
+          </button>
+
+          <button onclick="handleExcelAction('triggerIngUpload')" class="excel-btn clean-input hover:bg-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="file-up" class="w-4 h-4 text-[#DF4A16]"></i>
+            <span>رفع ملف إكسل المواد الأولية</span>
+            <span class="excel-lock hidden text-[10px]">🔒</span>
+          </button>
+          <input id="input-import-ing" type="file" accept=".xlsx,.xls,.csv" onchange="importIngredientsExcel(event)" class="hidden" />
+
+          <button onclick="handleExcelAction('exportIngExcel')" class="excel-btn clean-input hover:bg-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#18181B]"></i>
+            <span>تصدير المواد الأولية (.xlsx)</span>
+            <span class="excel-lock hidden text-[10px]">🔒</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ingredients Grid -->
+      <div id="ingredients-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: RECIPES & MENU GROUPS (الأصناف والوصفات)           -->
+    <!-- ========================================================= -->
+    <section id="view-menu" class="view-section hidden space-y-5">
+      <div class="surface-card rounded-3xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-black text-[#18181B]">الأصناف والوصفات وجروبات المنيو</h2>
+            <p class="text-xs sm:text-sm text-[#52525B] mt-0.5">إدارة الوصفات، حساب تكلفة كل مادة فورياً، وتصدير بطاقة المطبخ بدون أسعار.</p>
+          </div>
+          <button onclick="handleAddRecipeClick()" class="btn-primary font-extrabold px-5 py-2.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 shrink-0 text-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            إضافة صنف ووصفة
+          </button>
+        </div>
+
+        <!-- Excel Toolbar for Recipes -->
+        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-[#E5E7EB]">
+          <button onclick="handleExcelAction('downloadRecTemplate')" class="excel-btn clean-input hover:bg-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="file-down" class="w-4 h-4 text-[#8E110B]"></i>
+            <span>تحميل قالب إكسل الوصفات (.xlsx)</span>
+            <span class="excel-lock hidden text-[10px]">🔒</span>
+          </button>
+
+          <button onclick="handleExcelAction('triggerRecUpload')" class="excel-btn clean-input hover:bg-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="file-up" class="w-4 h-4 text-[#DF4A16]"></i>
+            <span>رفع ملف إكسل الوصفات</span>
+            <span class="excel-lock hidden text-[10px]">🔒</span>
+          </button>
+          <input id="input-import-rec" type="file" accept=".xlsx,.xls,.csv" onchange="importRecipesExcel(event)" class="hidden" />
+
+          <button onclick="handleExcelAction('exportMenuReport')" class="excel-btn clean-input hover:bg-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#18181B]"></i>
+            <span>تصدير تقرير المنيو (.xlsx)</span>
+            <span class="excel-lock hidden text-[10px]">🔒</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Menu Groups Management Bar -->
+      <div class="surface-card rounded-3xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold text-[#18181B]">جروبات المنيو:</span>
+            <span id="groups-limit-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#F7F7F8] border border-[#E5E7EB] text-[#8E110B] tabular-nums">4 / 10 جروبات</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="new-group-input" type="text" placeholder="اسم جروب جديد..." class="clean-input rounded-xl px-3 py-1.5 text-xs w-36 sm:w-44" />
+            <button onclick="addMenuGroup()" class="bg-[#18181B] hover:bg-black text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              إضافة
+            </button>
+          </div>
+        </div>
+
+        <!-- Search & Matrix Filter -->
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-[#52525B] absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="menu-search" type="text" oninput="renderMenuView()" placeholder="ابحث باسم الصنف..." class="clean-input w-full rounded-xl pr-10 pl-4 py-2 text-xs sm:text-sm" />
+          </div>
+          <select id="menu-matrix-filter" onchange="renderMenuView()" class="clean-input rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold">
+            <option value="ALL">كل التصنيفات (Matrix)</option>
+            <option value="Star">النجوم (Stars)</option>
+            <option value="Plowhorse">أحصنة العمل (Plowhorses)</option>
+            <option value="Puzzle">الألغاز (Puzzles)</option>
+            <option value="Dog">الضعيفة (Dogs)</option>
+          </select>
+        </div>
+
+        <!-- Group Filter Pills -->
+        <div id="category-pills" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Recipes Grid -->
+      <div id="menu-items-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: MENU ENGINEERING MATRIX (مصفوفة المنيو)            -->
+    <!-- ========================================================= -->
+    <section id="view-matrix" class="view-section hidden space-y-5">
+      <div class="surface-card rounded-3xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-black text-[#18181B]">مصفوفة هندسة المنيو والتوصيات التنفيذية</h2>
+            <p class="text-xs sm:text-sm text-[#52525B] mt-0.5">تصنيف تلقائي على مستوى المطعم بالكامل أو على مستوى جروب محدد.</p>
+          </div>
+          <div class="bg-[#F7F7F8] border border-[#E5E7EB] rounded-2xl px-4 py-2.5 text-xs font-bold flex items-center gap-4 tabular-nums">
+            <span>متوسط الهامش: <strong id="matrix-avg-cm" class="text-[#8E110B]">0.00 د.أ</strong></span>
+            <span class="text-[#D4D4D8]">|</span>
+            <span>معيار الشعبية: <strong id="matrix-pop-bench" class="text-[#8E110B]">0 وحدة</strong></span>
+          </div>
+        </div>
+
+        <!-- Scope Selector Chips inside Matrix -->
+        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-[#E5E7EB]">
+          <span class="text-xs font-extrabold text-[#52525B] ml-1">نطاق المصفوفة:</span>
+          <div id="matrix-scope-chips" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+      </div>
+
+      <!-- 2x2 Quadrant Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="surface-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+            <div>
+              <h3 class="text-base font-extrabold text-[#18181B]">النجوم ★ <span class="text-xs font-normal text-[#52525B]">(Stars)</span></h3>
+              <p class="text-xs text-[#52525B]">ربحية عالية + مبيعات عالية</p>
+            </div>
+            <span id="quad-count-Star" class="w-8 h-8 rounded-full bg-[#8E110B] text-white font-black flex items-center justify-center tabular-nums text-sm">0</span>
+          </div>
+          <div id="quad-list-Star" class="space-y-3"></div>
+        </div>
+
+        <div class="surface-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+            <div>
+              <h3 class="text-base font-extrabold text-[#18181B]">أحصنة العمل ⚡ <span class="text-xs font-normal text-[#52525B]">(Plowhorses)</span></h3>
+              <p class="text-xs text-[#52525B]">مبيعات عالية + ربحية منخفضة</p>
+            </div>
+            <span id="quad-count-Plowhorse" class="w-8 h-8 rounded-full bg-[#DF4A16] text-white font-black flex items-center justify-center tabular-nums text-sm">0</span>
+          </div>
+          <div id="quad-list-Plowhorse" class="space-y-3"></div>
+        </div>
+
+        <div class="surface-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+            <div>
+              <h3 class="text-base font-extrabold text-[#18181B]">الألغاز 💎 <span class="text-xs font-normal text-[#52525B]">(Puzzles)</span></h3>
+              <p class="text-xs text-[#52525B]">ربحية عالية + مبيعات منخفضة</p>
+            </div>
+            <span id="quad-count-Puzzle" class="w-8 h-8 rounded-full bg-[#18181B] text-white font-black flex items-center justify-center tabular-nums text-sm">0</span>
+          </div>
+          <div id="quad-list-Puzzle" class="space-y-3"></div>
+        </div>
+
+        <div class="surface-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+            <div>
+              <h3 class="text-base font-extrabold text-[#18181B]">الضعيفة ⚠️ <span class="text-xs font-normal text-[#52525B]">(Dogs)</span></h3>
+              <p class="text-xs text-[#52525B]">ربحية منخفضة + مبيعات منخفضة</p>
+            </div>
+            <span id="quad-count-Dog" class="w-8 h-8 rounded-full bg-[#F7F7F8] border border-[#D4D4D8] text-[#4A0404] font-black flex items-center justify-center tabular-nums text-sm">0</span>
+          </div>
+          <div id="quad-list-Dog" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 5: SIMULATOR, COMBO & POS API HUB (المحاكي وربط POS)  -->
+    <!-- ========================================================= -->
+    <section id="view-simulator" class="view-section hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+        <!-- Price Elasticity Simulator -->
+        <div class="surface-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-[#8E110B] text-white flex items-center justify-center">
+              <i data-lucide="sliders" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-[#18181B]">محاكي مرونة السعر ونقطة التعادل</h3>
+              <p class="text-xs text-[#52525B]">اختبر أثر تعديل السعر أو تكلفة المكونات قبل اعتماده</p>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1.5 text-[#52525B]">اختر الصنف</label>
+            <select id="sim-item-select" onchange="initSimulatorForSelected()" class="clean-input w-full rounded-xl px-3.5 py-2.5 text-sm font-bold"></select>
+          </div>
+
+          <div class="space-y-4 pt-1">
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1.5">
+                <span>السعر المقترح</span>
+                <span id="sim-price-val" class="tabular-nums bg-[#F7F7F8] border border-[#E5E7EB] text-[#8E110B] px-2.5 py-0.5 rounded-full">0.00 د.أ</span>
+              </div>
+              <input id="sim-price-slider" type="range" min="0.5" max="25" step="0.05" oninput="runPriceSimulation()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1.5">
+                <span>تغيّر تكلفة المكونات (%)</span>
+                <span id="sim-cost-val" class="tabular-nums bg-[#F7F7F8] border border-[#E5E7EB] text-[#8E110B] px-2.5 py-0.5 rounded-full">0%</span>
+              </div>
+              <input id="sim-cost-slider" type="range" min="-30" max="50" step="1" value="0" oninput="runPriceSimulation()" class="w-full" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div class="bg-[#F7F7F8] rounded-2xl p-3 text-center border border-[#E5E7EB]">
+              <p class="text-[11px] text-[#52525B]">الهامش الحالي</p>
+              <p id="sim-curr-margin" class="text-lg font-black tabular-nums mt-0.5">0.00 د.أ</p>
+              <p id="sim-curr-fc" class="text-xs text-[#52525B] tabular-nums">تكلفة: 0%</p>
+            </div>
+            <div class="bg-[#8E110B] text-white rounded-2xl p-3 text-center">
+              <p class="text-[11px] text-white/85 font-bold">الهامش المقترح</p>
+              <p id="sim-new-margin" class="text-lg font-black tabular-nums mt-0.5">0.00 د.أ</p>
+              <p id="sim-new-fc" class="text-xs text-white/90 tabular-nums">تكلفة: 0%</p>
+            </div>
+          </div>
+
+          <div id="sim-breakeven-box" class="bg-[#F7F7F8] text-[#18181B] rounded-2xl p-3.5 text-xs leading-relaxed border border-[#E5E7EB]"></div>
+        </div>
+
+        <!-- Combo & Bundle Builder -->
+        <div class="surface-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-[#18181B] text-white flex items-center justify-center">
+              <i data-lucide="package-plus" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-[#18181B]">باني وجبات الكومبو (Combo Builder)</h3>
+              <p class="text-xs text-[#52525B]">ادمج صنفين لحساب السعر المثالي والربحية الصافية</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold mb-1.5 text-[#52525B]">الصنف الأول</label>
+              <select id="combo-item-1" onchange="runComboSimulation()" class="clean-input w-full rounded-xl px-3 py-2 text-xs font-bold"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1.5 text-[#52525B]">الصنف الثاني</label>
+              <select id="combo-item-2" onchange="runComboSimulation()" class="clean-input w-full rounded-xl px-3 py-2 text-xs font-bold"></select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span>خصم الكومبو (%)</span>
+              <span id="combo-discount-val" class="tabular-nums bg-[#F7F7F8] border border-[#E5E7EB] text-[#8E110B] px-2.5 py-0.5 rounded-full">10%</span>
+            </div>
+            <input id="combo-discount-slider" type="range" min="0" max="35" step="1" value="10" oninput="runComboSimulation()" class="w-full" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="bg-[#F7F7F8] rounded-2xl p-3 border border-[#E5E7EB]">
+              <p class="text-[11px] text-[#52525B]">التكلفة</p>
+              <p id="combo-cost" class="text-base font-black tabular-nums mt-0.5">0.00</p>
+            </div>
+            <div class="bg-[#DF4A16] text-white rounded-2xl p-3">
+              <p class="text-[11px] text-white/90 font-bold">سعر الكومبو</p>
+              <p id="combo-price" class="text-base font-black tabular-nums mt-0.5">0.00</p>
+            </div>
+            <div class="bg-[#18181B] text-white rounded-2xl p-3">
+              <p class="text-[11px] text-white/85">صافي الربح</p>
+              <p id="combo-profit" class="text-base font-black tabular-nums mt-0.5">0.00</p>
+            </div>
+          </div>
+
+          <div id="combo-insight" class="bg-[#F7F7F8] text-[#18181B] rounded-2xl p-3.5 text-xs leading-relaxed border border-[#E5E7EB]"></div>
+        </div>
+      </div>
+
+      <!-- POS API Integration Hub (Locked on Free & Pro, Unlocked on Enterprise) -->
+      <div class="surface-card rounded-3xl p-5 relative overflow-hidden">
+        <!-- Lock Overlay for Free & Pro -->
+        <div id="pos-api-lock-overlay" class="hidden absolute inset-0 z-10 bg-white/88 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-[#4A0404] text-white flex items-center justify-center mb-3 shadow-lg">
+            <i data-lucide="lock" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-lg font-black text-[#18181B]">ربط API مع نقاط البيع (POS)</h3>
+          <p class="text-xs text-[#52525B] max-w-md mt-1">هذه الميزة متاحة حصرياً في <strong>باقة المؤسسات (10.65 د.أ / شهرياً)</strong> لمزامنة المبيعات والأسعار تلقائياً مع ERPNext و Foodics وغيرها.</p>
+          <button onclick="openPlansModal()" class="btn-primary mt-4 px-6 py-2.5 rounded-2xl text-xs font-extrabold shadow-md">ترقية إلى باقة المؤسسات</button>
+        </div>
+
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-2xl bg-[#4A0404] text-white flex items-center justify-center">
+                <i data-lucide="plug" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold text-[#18181B]">مركز ربط API مع نقاط البيع (POS Integration)</h3>
+                <p class="text-xs text-[#52525B]">اربط نظام الكاشير لمزامنة المبيعات الشهرية وأسعار المواد تلقائياً</p>
+              </div>
+            </div>
+            <span id="pos-status-badge" class="px-3 py-1 rounded-full bg-[#F7F7F8] border border-[#E5E7EB] text-xs font-bold text-[#52525B]">غير متصل</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold mb-1 text-[#52525B]">مزود نقطة البيع (POS Provider)</label>
+              <select id="pos-provider" class="clean-input w-full rounded-xl px-3 py-2 text-xs font-bold">
+                <option value="ERPNext POS">ERPNext POS / Frappe</option>
+                <option value="Foodics">Foodics (فودكس)</option>
+                <option value="Square">Square POS</option>
+                <option value="Custom REST API">Custom REST API</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1 text-[#52525B]">رابط Endpoint URL</label>
+              <input id="pos-endpoint" type="url" value="https://erp.apexnorth.jo/api/resource" class="clean-input w-full rounded-xl px-3 py-2 text-xs text-left" dir="ltr" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1 text-[#52525B]">مفتاح API Key / Token</label>
+              <input id="pos-apikey" type="password" value="token_live_982348234" class="clean-input w-full rounded-xl px-3 py-2 text-xs text-left" dir="ltr" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="testPosConnection()" class="bg-[#18181B] hover:bg-black text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="wifi" class="w-4 h-4"></i>
+              اختبار الاتصال
+            </button>
+            <button onclick="syncPosSales()" class="btn-primary px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              مزامنة المبيعات الآن
+            </button>
+            <button onclick="openResetConfirmModal()" class="clean-input hover:bg-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 mr-auto">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              إعادة البيانات التجريبية
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- FLOATING BOTTOM NAVIGATION                                -->
+  <!-- ========================================================= -->
+  <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-md">
+    <div class="floating-nav-pill rounded-full px-2 py-1.5 flex items-center justify-between gap-1">
+      <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-btn flex-1 flex flex-col items-center justify-center py-2 rounded-full transition-all">
+        <i data-lucide="gauge" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        <span class="text-[10px] font-bold mt-0.5">المؤشرات</span>
+      </button>
+      <button onclick="switchView('ingredients')" id="nav-ingredients" class="nav-btn flex-1 flex flex-col items-center justify-center py-2 rounded-full transition-all">
+        <i data-lucide="wheat" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        <span class="text-[10px] font-bold mt-0.5">المواد</span>
+      </button>
+      <button onclick="switchView('menu')" id="nav-menu" class="nav-btn flex-1 flex flex-col items-center justify-center py-2 rounded-full transition-all">
+        <i data-lucide="utensils-crossed" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        <span class="text-[10px] font-bold mt-0.5">الوصفات</span>
+      </button>
+      <button onclick="switchView('matrix')" id="nav-matrix" class="nav-btn flex-1 flex flex-col items-center justify-center py-2 rounded-full transition-all">
+        <i data-lucide="layout-grid" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        <span class="text-[10px] font-bold mt-0.5">المصفوفة</span>
+      </button>
+      <button onclick="switchView('simulator')" id="nav-simulator" class="nav-btn flex-1 flex flex-col items-center justify-center py-2 rounded-full transition-all">
+        <i data-lucide="sparkles" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        <span class="text-[10px] font-bold mt-0.5">المحاكي</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: ADD / EDIT INGREDIENT (step="any" FIXED)         -->
+  <!-- ========================================================= -->
+  <div id="modal-ingredient" class="fixed inset-0 z-[80] hidden bg-black/55 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-white text-[#18181B] rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between">
+        <h3 id="ing-modal-title" class="text-lg font-extrabold">إضافة مادة أولية</h3>
+        <button onclick="closeModal('modal-ingredient')" class="w-8 h-8 rounded-full bg-[#F7F7F8] flex items-center justify-center hover:bg-[#E5E7EB]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-ingredient" onsubmit="saveIngredient(event)" class="space-y-3.5">
+        <input type="hidden" id="ing-id" />
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold mb-1 text-[#52525B]">كود المادة</label>
+            <input id="ing-code" type="text" placeholder="RM-01" class="clean-input w-full rounded-xl px-3 py-2 text-xs tabular-nums" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-bold mb-1 text-[#52525B]">اسم المادة</label>
+            <input id="ing-name" type="text" required placeholder="مثال: عجين بيتزا" class="clean-input w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1 text-[#52525B]">سعر الشراء (د.أ)</label>
+            <input id="ing-price" type="number" step="any" min="0" inputmode="decimal" required placeholder="1.500" class="clean-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1 text-[#52525B]">وحدة القياس</label>
+            <select id="ing-unit" class="clean-input w-full rounded-xl px-3 py-2 text-sm font-bold">
+              <option value="Kg">كغم (Kg)</option>
+              <option value="L">لتر (L)</option>
+              <option value="Unit">حبة (Unit)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1 text-[#52525B]">نسبة الصافي (Yield %)</label>
+            <input id="ing-yield" type="number" step="any" min="1" max="100" inputmode="decimal" required value="100" class="clean-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1 text-[#52525B]">المورد (اختياري)</label>
+            <input id="ing-supplier" type="text" placeholder="المورد المحلي" class="clean-input w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button type="submit" class="btn-primary flex-1 font-extrabold py-2.5 rounded-2xl text-sm">حفظ المادة</button>
+          <button type="button" onclick="closeModal('modal-ingredient')" class="px-5 bg-[#F7F7F8] text-[#18181B] font-bold py-2.5 rounded-2xl hover:bg-[#E5E7EB] text-sm">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: ADD / EDIT RECIPE (step="any" + LIVE COST/ROW)   -->
+  <!-- ========================================================= -->
+  <div id="modal-item" class="fixed inset-0 z-[80] hidden bg-black/55 backdrop-blur-sm items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white text-[#18181B] rounded-3xl w-full max-w-2xl p-5 sm:p-6 space-y-4 my-auto max-h-[92vh] overflow-y-auto shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between">
+        <h3 id="item-modal-title" class="text-lg font-extrabold">إضافة صنف ووصفة</h3>
+        <button onclick="closeModal('modal-item')" class="w-8 h-8 rounded-full bg-[#F7F7F8] flex items-center justify-center hover:bg-[#E5E7EB]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-item" onsubmit="saveMenuItem(event)" class="space-y-4">
+        <input type="hidden" id="item-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1 text-[#52525B]">اسم الصنف</label>
+            <input id="item-name" type="text" required placeholder="مثال: بيتزا مارغريتا" class="clean-input w-full rounded-xl px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1 text-[#52525B]">الجروب / القسم</label>
+            <select id="item-category" class="clean-input w-full rounded-xl px-3.5 py-2 text-sm font-bold"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold mb-1 text-[#52525B]">سعر البيع (د.أ)</label>
+            <input id="item-price" type="number" step="any" min="0" inputmode="decimal" required oninput="updateRecipeModalSummary()" placeholder="5.00" class="clean-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1 text-[#52525B]">التغليف (د.أ)</label>
+            <input id="item-packaging" type="number" step="any" min="0" inputmode="decimal" required value="0.25" oninput="updateRecipeModalSummary()" class="clean-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1 text-[#52525B]">المبيعات الشهرية</label>
+            <input id="item-sales" type="number" step="any" min="0" inputmode="decimal" required value="50" class="clean-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" />
+          </div>
+        </div>
+
+        <!-- Recipe Ingredients Builder with LIVE Per-Row Cost -->
+        <div class="bg-[#F7F7F8] rounded-2xl p-3.5 sm:p-4 space-y-3 border border-[#E5E7EB]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-[#18181B]">مكونات الوصفة (أدخل الكمية مثل 0.250 لحساب التكلفة فوراً)</span>
+            <button type="button" onclick="addRecipeRow()" class="bg-[#8E110B] text-white hover:bg-[#4A0404] px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              إضافة مكون
+            </button>
+          </div>
+
+          <div id="recipe-rows-container" class="space-y-2.5"></div>
+        </div>
+
+        <!-- LIVE Auto-Updating Recipe Financial Summary Strip -->
+        <div class="bg-[#4A0404] text-white rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+          <div>
+            <p class="text-[10px] text-white/75">تكلفة المواد</p>
+            <p id="modal-sum-ing" class="text-sm font-black tabular-nums mt-0.5">0.000 د.أ</p>
+          </div>
+          <div>
+            <p class="text-[10px] text-white/75">التغليف</p>
+            <p id="modal-sum-pack" class="text-sm font-black tabular-nums mt-0.5">0.000 د.أ</p>
+          </div>
+          <div>
+            <p class="text-[10px] text-white/75">التكلفة الكلية</p>
+            <p id="modal-sum-total" class="text-sm font-black tabular-nums mt-0.5">0.000 د.أ</p>
+          </div>
+          <div>
+            <p class="text-[10px] text-white/75">هامش الربح</p>
+            <p id="modal-sum-margin" class="text-sm font-black tabular-nums mt-0.5">0.000 د.أ</p>
+          </div>
+          <div class="col-span-2 sm:col-span-1 border-t sm:border-t-0 sm:border-r border-white/20 pt-2 sm:pt-0">
+            <p class="text-[10px] text-white/75">نسبة التكلفة</p>
+            <p id="modal-sum-fc" class="text-sm font-black tabular-nums mt-0.5">0.0%</p>
+          </div>
+        </div>
+
+        <div class="flex gap-2.5 pt-1">
+          <button type="submit" class="btn-primary flex-1 font-extrabold py-2.5 rounded-2xl text-sm">حفظ الصنف والوصفة</button>
+          <button type="button" onclick="closeModal('modal-item')" class="px-5 bg-[#F7F7F8] text-[#18181B] font-bold py-2.5 rounded-2xl hover:bg-[#E5E7EB] text-sm">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: SUBSCRIPTION PLANS COMPARISON (الباقات بالدينار)  -->
+  <!-- ========================================================= -->
+  <div id="modal-plans" class="fixed inset-0 z-[90] hidden bg-black/60 backdrop-blur-sm items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white text-[#18181B] rounded-3xl w-full max-w-4xl p-5 sm:p-6 space-y-5 my-auto max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#E5E7EB] pb-4">
+        <div>
+          <h3 class="text-xl font-black text-[#18181B]">الباقات والاشتراكات (بالدينار الأردني)</h3>
+          <p class="text-xs text-[#52525B] mt-0.5">اختر الباقة المناسبة لحجم مطعمك — يمكنك التبديل الفوري لتجربة جميع الصلاحيات والقيود</p>
+        </div>
+        <button onclick="closeModal('modal-plans')" class="w-8 h-8 rounded-full bg-[#F7F7F8] flex items-center justify-center hover:bg-[#E5E7EB]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Plan 1: Free -->
+        <div id="plan-card-free" class="rounded-3xl p-5 border-2 border-[#E5E7EB] flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#F7F7F8] text-[#52525B]">الباقة الأولى</span>
+              <span class="text-xs font-bold text-[#52525B]">للبداية</span>
+            </div>
+            <h4 class="text-lg font-black">الباقة المجانية</h4>
+            <div class="flex items-baseline gap-1">
+              <span class="text-3xl font-black tabular-nums">0</span>
+              <span class="text-xs font-bold text-[#52525B]">د.أ / شهرياً</span>
+            </div>
+            <ul class="space-y-2 text-xs text-[#52525B] pt-2 border-t border-[#E5E7EB]">
+              <li class="flex items-start gap-2"><span class="text-[#8E110B] font-bold">✓</span> 10 وصفات فقط مرة واحدة أسبوعياً من تاريخ الإدخال الأول</li>
+              <li class="flex items-start gap-2"><span class="text-[#8E110B] font-bold">✓</span> مطعم واحد وتحليل عام للمطعم</li>
+              <li class="flex items-start gap-2 text-[#A1A1AA]"><span>✕</span> لا يتيح استيراد أو تصدير إكسل</li>
+              <li class="flex items-start gap-2 text-[#A1A1AA]"><span>✕</span> لا يتيح تحليل الجروبات أو ربط POS API</li>
+            </ul>
+          </div>
+          <button onclick="switchPlan('free'); closeModal('modal-plans');" class="w-full py-2.5 rounded-2xl text-xs font-extrabold bg-[#F7F7F8] hover:bg-[#E5E7EB] text-[#18181B] transition">تفعيل الباقة المجانية</button>
+        </div>
+
+        <!-- Plan 2: Pro -->
+        <div id="plan-card-pro" class="rounded-3xl p-5 border-2 border-[#8E110B] bg-[#F7F7F8]/40 flex flex-col justify-between space-y-4 relative">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#8E110B] text-white">الباقة الثانية</span>
+              <span class="text-[11px] font-bold text-[#8E110B]">الأكثر طلباً</span>
+            </div>
+            <h4 class="text-lg font-black">باقة الأعمال (Pro)</h4>
+            <div class="flex items-baseline gap-1">
+              <span class="text-3xl font-black tabular-nums text-[#8E110B]">7.10</span>
+              <span class="text-xs font-bold text-[#52525B]">د.أ / شهرياً <span class="text-[10px]">($10)</span></span>
+            </div>
+            <ul class="space-y-2 text-xs text-[#18181B] pt-2 border-t border-[#E5E7EB]">
+              <li class="flex items-start gap-2"><span class="text-[#8E110B] font-bold">✓</span> استيراد وتصدير Excel بالكامل (مواد + وصفات + تقارير)</li>
+              <li class="flex items-start gap-2"><span class="text-[#8E110B] font-bold">✓</span> نظام الجروبات حتى 10 جروبات منيو</li>
+              <li class="flex items-start gap-2"><span class="text-[#8E110B] font-bold">✓</span> تحليل المنيو على مستوى المطعم أو مستوى الجروب</li>
+              <li class="flex items-start gap-2"><span class="text-[#8E110B] font-bold">✓</span> متاح لمطعم واحد فقط</li>
+              <li class="flex items-start gap-2 text-[#A1A1AA]"><span>✕</span> لا يتيح تعدد الفروع أو ربط POS API</li>
+            </ul>
+          </div>
+          <button onclick="switchPlan('pro'); closeModal('modal-plans');" class="btn-primary w-full py-2.5 rounded-2xl text-xs font-extrabold">تفعيل باقة الأعمال</button>
+        </div>
+
+        <!-- Plan 3: Enterprise -->
+        <div id="plan-card-enterprise" class="rounded-3xl p-5 border-2 border-[#18181B] flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#18181B] text-white">الباقة الثالثة</span>
+              <span class="text-xs font-bold text-[#DF4A16]">شاملة</span>
+            </div>
+            <h4 class="text-lg font-black">باقة المؤسسات (Enterprise)</h4>
+            <div class="flex items-baseline gap-1">
+              <span class="text-3xl font-black tabular-nums">10.65</span>
+              <span class="text-xs font-bold text-[#52525B]">د.أ / شهرياً <span class="text-[10px]">($15)</span></span>
+            </div>
+            <ul class="space-y-2 text-xs text-[#18181B] pt-2 border-t border-[#E5E7EB]">
+              <li class="flex items-start gap-2"><span class="text-[#DF4A16] font-bold">✓</span> عدد جروبات غير محدود</li>
+              <li class="flex items-start gap-2"><span class="text-[#DF4A16] font-bold">✓</span> عدد وصفات غير محدود</li>
+              <li class="flex items-start gap-2"><span class="text-[#DF4A16] font-bold">✓</span> فتح أكثر من فرع مع نسخ المنيو بين الفروع</li>
+              <li class="flex items-start gap-2"><span class="text-[#DF4A16] font-bold">✓</span> استيراد وتصدير Excel بالكامل</li>
+              <li class="flex items-start gap-2"><span class="text-[#DF4A16] font-bold">✓</span> ربط API مباشر مع نقاط البيع (POS)</li>
+            </ul>
+          </div>
+          <button onclick="switchPlan('enterprise'); closeModal('modal-plans');" class="w-full py-2.5 rounded-2xl text-xs font-extrabold bg-[#18181B] hover:bg-black text-white transition">تفعيل باقة المؤسسات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: ADD NEW BRANCH (ENTERPRISE ONLY)                 -->
+  <!-- ========================================================= -->
+  <div id="modal-branch" class="fixed inset-0 z-[85] hidden bg-black/55 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-white text-[#18181B] rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">إضافة فرع جديد</h3>
+        <button onclick="closeModal('modal-branch')" class="w-8 h-8 rounded-full bg-[#F7F7F8] flex items-center justify-center hover:bg-[#E5E7EB]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="saveNewBranch(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold mb-1 text-[#52525B]">اسم الفرع الجديد</label>
+          <input id="new-branch-name" type="text" required placeholder="مثال: فرع عمّان - العبدلي" class="clean-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+          <input id="clone-branch-menu" type="checkbox" checked class="w-4 h-4 accent-[#8E110B]" />
+          <span>نسخ قائمة الأصناف الحالية إلى الفرع الجديد</span>
+        </label>
+        <div class="flex gap-2.5 pt-1">
+          <button type="submit" class="btn-primary flex-1 font-extrabold py-2.5 rounded-2xl text-sm">إضافة الفرع</button>
+          <button type="button" onclick="closeModal('modal-branch')" class="px-5 bg-[#F7F7F8] font-bold py-2.5 rounded-2xl text-sm">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 5: KITCHEN SPEC CARD (PRINTABLE, NO PRICES)         -->
+  <!-- ========================================================= -->
+  <div id="modal-kitchen" class="fixed inset-0 z-[85] hidden bg-black/65 backdrop-blur-sm items-center justify-center p-4">
+    <div id="kitchen-print-area" class="bg-white text-[#18181B] rounded-3xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between border-b border-[#E5E7EB] pb-4">
+        <div>
+          <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#8E110B] text-white">بطاقة تشغيل المطبخ — بدون أسعار</span>
+          <h3 id="kitchen-item-name" class="text-2xl font-black mt-2"></h3>
+          <p id="kitchen-item-cat" class="text-xs text-[#52525B] font-semibold"></p>
+        </div>
+        <button onclick="closeModal('modal-kitchen')" class="no-print w-8 h-8 rounded-full bg-[#F7F7F8] flex items-center justify-center hover:bg-[#E5E7EB]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div>
+        <h4 class="text-sm font-extrabold mb-2">المكونات والأوزان الدقيقة للحصة:</h4>
+        <div id="kitchen-ingredients-table" class="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-2xl overflow-hidden"></div>
+      </div>
+      <div class="no-print flex gap-2.5 pt-2">
+        <button onclick="window.print()" class="flex-1 bg-[#18181B] text-white font-bold py-2.5 rounded-2xl hover:bg-black flex items-center justify-center gap-2 text-sm">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          طباعة البطاقة
+        </button>
+        <button onclick="closeModal('modal-kitchen')" class="px-5 bg-[#F7F7F8] font-bold py-2.5 rounded-2xl text-sm">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 6: RESET CONFIRMATION                               -->
+  <!-- ========================================================= -->
+  <div id="modal-reset" class="fixed inset-0 z-[90] hidden bg-black/60 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-white text-[#18181B] rounded-3xl w-full max-w-sm p-6 space-y-4 text-center shadow-2xl">
+      <div class="w-12 h-12 rounded-2xl bg-[#F7F7F8] mx-auto flex items-center justify-center">
+        <i data-lucide="rotate-ccw" class="w-6 h-6 text-[#8E110B]"></i>
+      </div>
+      <h3 class="text-lg font-extrabold">إعادة البيانات التجريبية؟</h3>
+      <p class="text-xs text-[#52525B]">سيتم استرجاع بيانات المطعم الافتراضية وحذف التعديلات المحلية.</p>
+      <div class="flex gap-2.5 pt-2">
+        <button onclick="confirmResetDemo()" class="btn-primary flex-1 font-extrabold py-2.5 rounded-2xl text-sm">نعم، استرجع</button>
+        <button onclick="closeModal('modal-reset')" class="flex-1 bg-[#F7F7F8] font-bold py-2.5 rounded-2xl text-sm">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC                                         -->
+  <!-- ========================================================= -->
+  <script>
+    const STORAGE_KEY = 'menu_pro_jordan_v2';
+    const TARGET_FOOD_COST = 32;
+    const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+    const DEFAULT_DATA = {
+      plan: 'pro', // Default to Pro so Excel & Groups work immediately; 1-tap switcher tests Free & Enterprise
+      freeCycleStart: Date.now(),
+      freeWeeklyCount: 6,
+      activeBranch: 'br-1',
+      branches: [
+        { id: 'br-1', name: 'الفرع الأول - إربد' }
+      ],
+      operatingMode: 'dinein',
+      deliveryCommission: 25,
+      dialMetric: 'foodcost',
+      analysisScope: 'ALL',
+      menuGroups: ['بيتزا', 'برغر', 'مشروبات باردة', 'مقبلات'],
+      ingredients: [
+        { id: 'ing-1', code: 'RM-101', name: 'عجين بيتزا', price: 1.50, unit: 'Kg', yieldPct: 98, category: 'مخبوزات', supplier: 'مخابز الشمال' },
+        { id: 'ing-2', code: 'RM-102', name: 'بيتزا صوص', price: 2.20, unit: 'Kg', yieldPct: 95, category: 'صوصات', supplier: 'مؤسسة التوريد' },
+        { id: 'ing-3', code: 'RM-103', name: 'موزاريلا', price: 6.50, unit: 'Kg', yieldPct: 96, category: 'ألبان', supplier: 'ألبان الأردن' },
+        { id: 'ing-4', code: 'RM-104', name: 'لحم برغر', price: 8.50, unit: 'Kg', yieldPct: 85, category: 'لحوم', supplier: 'ملحمة النخبة' },
+        { id: 'ing-5', code: 'RM-105', name: 'خبز برغر', price: 0.35, unit: 'Unit', yieldPct: 100, category: 'مخبوزات', supplier: 'مخابز الشمال' },
+        { id: 'ing-6', code: 'RM-106', name: 'برتقال فرش', price: 1.20, unit: 'Kg', yieldPct: 65, category: 'خضار وفواكه', supplier: 'السوق المركزي' },
+        { id: 'ing-7', code: 'RM-107', name: 'ليمون فرش', price: 1.50, unit: 'Kg', yieldPct: 70, category: 'خضار وفواكه', supplier: 'السوق المركزي' },
+        { id: 'ing-8', code: 'RM-108', name: 'بطاطا مقلية مجمدة', price: 1.80, unit: 'Kg', yieldPct: 90, category: 'مقبلات', supplier: 'مؤسسة التوريد' }
+      ],
+      items: [
+        {
+          id: 'item-1', name: 'بيتزا مارغريتا', category: 'بيتزا', price: 5.50, packaging: 0.35,
+          sales: { 'br-1': 195 },
+          recipe: [
+            { ingId: 'ing-1', qty: 0.250 },
+            { ingId: 'ing-2', qty: 0.100 },
+            { ingId: 'ing-3', qty: 0.140 }
+          ]
+        },
+        {
+          id: 'item-2', name: 'بيتزا بيبروني', category: 'بيتزا', price: 6.75, packaging: 0.35,
+          sales: { 'br-1': 240 },
+          recipe: [
+            { ingId: 'ing-1', qty: 0.250 },
+            { ingId: 'ing-2', qty: 0.100 },
+            { ingId: 'ing-3', qty: 0.160 }
+          ]
+        },
+        {
+          id: 'item-3', name: 'برغر كلاسيك', category: 'برغر', price: 4.75, packaging: 0.30,
+          sales: { 'br-1': 280 },
+          recipe: [
+            { ingId: 'ing-5', qty: 1 },
+            { ingId: 'ing-4', qty: 0.160 },
+            { ingId: 'ing-3', qty: 0.030 }
+          ]
+        },
+        {
+          id: 'item-4', name: 'عصير برتقال فرش', category: 'مشروبات باردة', price: 2.25, packaging: 0.18,
+          sales: { 'br-1': 260 },
+          recipe: [
+            { ingId: 'ing-6', qty: 0.500 }
+          ]
+        },
+        {
+          id: 'item-5', name: 'موهيتو ليمون', category: 'مشروبات باردة', price: 2.75, packaging: 0.20,
+          sales: { 'br-1': 75 },
+          recipe: [
+            { ingId: 'ing-7', qty: 0.180 }
+          ]
+        },
+        {
+          id: 'item-6', name: 'بطاطا ترافل', category: 'مقبلات', price: 3.25, packaging: 0.25,
+          sales: { 'br-1': 65 },
+          recipe: [
+            { ingId: 'ing-8', qty: 0.300 },
+            { ingId: 'ing-3', qty: 0.040 }
+          ]
+        }
+      ]
+    };
+
+    let state = loadState();
+    let activeView = 'dashboard';
+    let selectedCategory = 'ALL';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) { console.error(e); }
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (e) { console.error(e); }
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'bg-[#18181B] text-white text-xs font-bold px-4 py-3 rounded-2xl text-center shadow-xl border border-white/15 pointer-events-auto';
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // =========================================================
+    // PLAN ENFORCEMENT HELPERS
+    // =========================================================
+    function checkFreeCycleReset() {
+      if (!state.freeCycleStart) state.freeCycleStart = Date.now();
+      if (Date.now() - state.freeCycleStart >= WEEK_MS) {
+        state.freeCycleStart = Date.now();
+        state.freeWeeklyCount = 0;
+        saveState();
+      }
+    }
+
+    function canAddRecipeOnCurrentPlan() {
+      if (state.plan !== 'free') return { allowed: true };
+      checkFreeCycleReset();
+      if (state.freeWeeklyCount >= 10) {
+        const daysLeft = Math.max(1, Math.ceil((WEEK_MS - (Date.now() - state.freeCycleStart)) / (24 * 60 * 60 * 1000)));
+        return { allowed: false, reason: `وصلت للحد الأسبوعي في الباقة المجانية (10 وصفات). يتبقى ${daysLeft} يوم لإعادة التعيين أو يمكنك الترقية الآن.` };
+      }
+      return { allowed: true };
+    }
+
+    function switchPlan(planKey) {
+      state.plan = planKey;
+      if (planKey === 'free') {
+        state.analysisScope = 'ALL';
+        state.activeBranch = state.branches[0].id;
+      } else if (planKey === 'pro') {
+        state.activeBranch = state.branches[0].id;
+      }
+      saveState();
+      renderAll();
+      const labels = { free: 'الباقة المجانية (0 د.أ)', pro: 'باقة الأعمال (7.10 د.أ)', enterprise: 'باقة المؤسسات (10.65 د.أ)' };
+      showToast(`تم التبديل إلى ${labels[planKey]}`);
+    }
+
+    // =========================================================
+    // CORE FINANCIAL & MENU ENGINEERING ENGINE
+    // =========================================================
+    function getEffectiveIngredientCost(ing) {
+      const y = Math.max(1, Number(ing.yieldPct) || 100);
+      return Number(ing.price || 0) / (y / 100);
+    }
+
+    function getItemRecipeCost(item) {
+      return (item.recipe || []).reduce((sum, r) => {
+        const ing = state.ingredients.find(i => i.id === r.ingId);
+        if (!ing) return sum;
+        return sum + (getEffectiveIngredientCost(ing) * Number(r.qty || 0));
+      }, 0);
+    }
+
+    function computeAnalytics(scopeOverride = null) {
+      const scope = scopeOverride !== null ? scopeOverride : (state.plan === 'free' ? 'ALL' : state.analysisScope);
+      const branch = state.activeBranch;
+      const isDelivery = state.operatingMode === 'delivery';
+      const commRate = isDelivery ? (Number(state.deliveryCommission) / 100) : 0;
+
+      const scopedItems = scope === 'ALL'
+        ? state.items
+        : state.items.filter(i => i.category === scope);
+
+      const enriched = scopedItems.map(item => {
+        const salesQty = Number((item.sales && item.sales[branch]) ?? 0);
+        const recipeCost = getItemRecipeCost(item);
+        const packagingCost = isDelivery ? Number(item.packaging || 0) : 0;
+        const commissionCost = Number(item.price) * commRate;
+        const totalUnitCost = recipeCost + packagingCost + commissionCost;
+        const contributionMargin = Number(item.price) - totalUnitCost;
+        const foodCostPct = item.price > 0 ? (totalUnitCost / item.price) * 100 : 0;
+        const totalRevenue = Number(item.price) * salesQty;
+        const totalCost = totalUnitCost * salesQty;
+        const totalProfit = contributionMargin * salesQty;
+
+        return {
+          ...item, salesQty, recipeCost, packagingCost, commissionCost,
+          totalUnitCost, contributionMargin, foodCostPct, totalRevenue, totalCost, totalProfit
+        };
+      });
+
+      const totalRevenue = enriched.reduce((s, i) => s + i.totalRevenue, 0);
+      const totalCost = enriched.reduce((s, i) => s + i.totalCost, 0);
+      const totalProfit = enriched.reduce((s, i) => s + i.totalProfit, 0);
+      const totalSalesQty = enriched.reduce((s, i) => s + i.salesQty, 0);
+
+      const avgFoodCostPct = totalRevenue > 0 ? (totalCost / totalRevenue) * 100 : 0;
+      const avgNetMarginPct = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+      const avgContributionMargin = totalSalesQty > 0 ? (totalProfit / totalSalesQty) : 0;
+      const popularityBenchmark = (totalSalesQty / Math.max(1, enriched.length)) * 0.70;
+
+      const classified = enriched.map(item => {
+        const highProfit = item.contributionMargin >= avgContributionMargin;
+        const highPop = item.salesQty >= popularityBenchmark;
+        let quadrant = 'Dog';
+        if (highProfit && highPop) quadrant = 'Star';
+        else if (!highProfit && highPop) quadrant = 'Plowhorse';
+        else if (highProfit && !highPop) quadrant = 'Puzzle';
+
+        const targetDenom = (TARGET_FOOD_COST / 100) - commRate;
+        let suggestedPrice = item.price;
+        if (targetDenom > 0.05) suggestedPrice = (item.recipeCost + item.packagingCost) / targetDenom;
+        const priceDiff = Math.max(0, suggestedPrice - item.price);
+
+        let playbook = '';
+        if (quadrant === 'Star') {
+          playbook = `ثبّت جودة الوصفة وأبرز الصنف في أعلى القائمة. هامشه قوي (${item.contributionMargin.toFixed(2)} د.أ).`;
+        } else if (quadrant === 'Plowhorse') {
+          playbook = priceDiff > 0.05
+            ? `ارفع السعر بمقدار ${priceDiff.toFixed(2)} د.أ (ليصبح ${suggestedPrice.toFixed(2)} د.أ) لتحقيق تكلفة ≤ ${TARGET_FOOD_COST}%.`
+            : `قلّل الهدر في المكونات أو ادمجه في وجبة كومبو لرفع الهامش.`;
+        } else if (quadrant === 'Puzzle') {
+          playbook = `ربحيته ممتازة (${item.contributionMargin.toFixed(2)} د.أ)! روّج له عبر الكاشير لرفع مبيعاته فوق ${Math.ceil(popularityBenchmark)} وحدة.`;
+        } else {
+          playbook = `أعد هندسة الوصفة لتقليل التكلفة أو استبدل الصنف؛ تكلفته ${item.foodCostPct.toFixed(1)}% ومبيعاته ضعيفة.`;
+        }
+
+        return { ...item, quadrant, playbook, suggestedPrice };
+      });
+
+      return {
+        scope, items: classified, totalRevenue, totalCost, totalProfit, totalSalesQty,
+        avgFoodCostPct, avgNetMarginPct, avgContributionMargin, popularityBenchmark
+      };
+    }
+
+    // =========================================================
+    // SVG HERO DIAL
+    // =========================================================
+    function buildDialTicks() {
+      const outer = document.getElementById('dial-outer-ticks');
+      const inner = document.getElementById('dial-inner-ticks');
+      outer.innerHTML = '';
+      inner.innerHTML = '';
+      for (let i = 0; i < 60; i++) {
+        const a = (i * 6) * (Math.PI / 180);
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', 140 + 116 * Math.cos(a));
+        line.setAttribute('y1', 140 + 116 * Math.sin(a));
+        line.setAttribute('x2', 140 + (i % 5 === 0 ? 123 : 120) * Math.cos(a));
+        line.setAttribute('y2', 140 + (i % 5 === 0 ? 123 : 120) * Math.sin(a));
+        line.setAttribute('stroke', 'rgba(255,255,255,0.45)');
+        line.setAttribute('stroke-width', i % 5 === 0 ? '1.6' : '0.8');
+        outer.appendChild(line);
+      }
+      for (let i = 0; i < 48; i++) {
+        const a = (i * 7.5) * (Math.PI / 180);
+        const isMajor = i % 4 === 0;
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', 140 + (isMajor ? 88 : 91) * Math.cos(a));
+        line.setAttribute('y1', 140 + (isMajor ? 88 : 91) * Math.sin(a));
+        line.setAttribute('x2', 140 + 97 * Math.cos(a));
+        line.setAttribute('y2', 140 + 97 * Math.sin(a));
+        line.setAttribute('stroke', isMajor ? '#18181B' : 'rgba(24,24,27,0.35)');
+        line.setAttribute('stroke-width', isMajor ? '1.8' : '0.9');
+        inner.appendChild(line);
+      }
+    }
+
+    function updateDial(analytics) {
+      const pct = state.dialMetric === 'foodcost'
+        ? Math.min(100, Math.max(0, analytics.avgFoodCostPct))
+        : Math.min(100, Math.max(0, analytics.avgNetMarginPct));
+
+      const circ = 2 * Math.PI * 109;
+      document.getElementById('dial-black-arc').setAttribute('stroke-dashoffset', (circ - (pct / 100) * circ).toFixed(2));
+      document.getElementById('dial-main-value').textContent = `${pct.toFixed(1)}%`;
+      document.getElementById('dial-main-title').textContent = state.dialMetric === 'foodcost' ? 'متوسط تكلفة الطعام' : 'صافي هامش الربح';
+      document.getElementById('dial-target-badge').textContent = state.dialMetric === 'foodcost' ? `المستهدف ≤ ${TARGET_FOOD_COST}%` : 'المستهدف ≥ 68%';
+      document.getElementById('dial-mode-label').textContent = state.operatingMode === 'delivery'
+        ? `التوصيل (عمولة ${state.deliveryCommission}% + تغليف)`
+        : 'وضع الصالة (Dine-in)';
+    }
+
+    function toggleDialMetric() {
+      state.dialMetric = state.dialMetric === 'foodcost' ? 'margin' : 'foodcost';
+      saveState();
+      renderAll();
+    }
+
+    // =========================================================
+    // RENDER HEADER, PLANS & LOCKS
+    // =========================================================
+    function renderHeaderControls() {
+      // Plan Pills
+      ['free', 'pro', 'enterprise'].forEach(p => {
+        const btn = document.getElementById(`plan-pill-${p}`);
+        if (state.plan === p) {
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl font-extrabold bg-white text-[#8E110B] shadow transition-all';
+        } else {
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl font-bold text-white/85 hover:text-white transition-all';
+        }
+      });
+
+      const mobileLabels = { free: 'مجانية', pro: 'الأعمال', enterprise: 'المؤسسات' };
+      document.getElementById('mobile-plan-label').textContent = mobileLabels[state.plan];
+
+      // Free Quota Banner
+      const freeBanner = document.getElementById('free-quota-banner');
+      if (state.plan === 'free') {
+        checkFreeCycleReset();
+        const daysLeft = Math.max(1, Math.ceil((WEEK_MS - (Date.now() - state.freeCycleStart)) / (24 * 60 * 60 * 1000)));
+        freeBanner.classList.remove('hidden');
+        document.getElementById('free-quota-text').textContent = `الباقة المجانية: ${state.freeWeeklyCount} / 10 وصفات هذا الأسبوع (يتجدد خلال ${daysLeft} يوم)`;
+        document.getElementById('free-quota-bar').style.width = `${Math.min(100, (state.freeWeeklyCount / 10) * 100)}%`;
+      } else {
+        freeBanner.classList.add('hidden');
+      }
+
+      // Branches
+      const brSelect = document.getElementById('branch-selector');
+      const visibleBranches = state.plan === 'enterprise' ? state.branches : [state.branches[0]];
+      brSelect.innerHTML = visibleBranches.map(b => `<option value="${b.id}" class="bg-[#4A0404] text-white">${b.name}</option>`).join('');
+      brSelect.value = state.activeBranch;
+
+      document.getElementById('lock-add-branch').classList.toggle('hidden', state.plan === 'enterprise');
+
+      // Excel Lock Badges
+      document.querySelectorAll('.excel-lock').forEach(el => {
+        el.classList.toggle('hidden', state.plan !== 'free');
+      });
+
+      // POS API Lock Overlay
+      document.getElementById('pos-api-lock-overlay').classList.toggle('hidden', state.plan === 'enterprise');
+
+      // Operating Mode
+      document.getElementById('global-delivery-comm').value = state.deliveryCommission;
+      const btnDine = document.getElementById('btn-mode-dinein');
+      const btnDel = document.getElementById('btn-mode-delivery');
+      const commBar = document.getElementById('delivery-commission-bar');
+
+      if (state.operatingMode === 'dinein') {
+        btnDine.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white text-[#8E110B] shadow transition-all flex items-center gap-1.5';
+        btnDel.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-white/85 hover:text-white transition-all flex items-center gap-1.5';
+        commBar.classList.add('hidden');
+        commBar.classList.remove('flex');
+      } else {
+        btnDel.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#18181B] text-white shadow transition-all flex items-center gap-1.5';
+        btnDine.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-white/85 hover:text-white transition-all flex items-center gap-1.5';
+        commBar.classList.remove('hidden');
+        commBar.classList.add('flex');
+      }
+    }
+
+    function renderScopeChips(containerId) {
+      const container = document.getElementById(containerId);
+      const isFree = state.plan === 'free';
+      const scopes = ['ALL', ...state.menuGroups];
+
+      container.innerHTML = scopes.map(sc => {
+        const active = (isFree ? 'ALL' : state.analysisScope) === sc;
+        const locked = isFree && sc !== 'ALL';
+        return `
+          <button onclick="setAnalysisScope('${sc}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 ${active ? 'bg-[#8E110B] text-white shadow-sm' : 'bg-[#F7F7F8] text-[#52525B] hover:bg-[#E5E7EB]'}">
+            <span>${sc === 'ALL' ? 'المطعم بالكامل' : sc}</span>
+            ${locked ? '<span class="text-[10px]">🔒</span>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setAnalysisScope(scope) {
+      if (state.plan === 'free' && scope !== 'ALL') {
+        showToast('تحليل الجروبات متاح في باقة الأعمال (7.10 د.أ) والمؤسسات');
+        openPlansModal();
+        return;
+      }
+      state.analysisScope = scope;
+      saveState();
+      renderAll();
+    }
+
+    // =========================================================
+    // RENDER VIEWS
+    // =========================================================
+    function renderDashboard(analytics) {
+      renderScopeChips('dashboard-scope-chips');
+      updateDial(analytics);
+
+      document.getElementById('hero-total-revenue').textContent = `${analytics.totalRevenue.toFixed(2)} د.أ`;
+      document.getElementById('hero-total-profit').textContent = `${analytics.totalProfit.toFixed(2)} د.أ`;
+      document.getElementById('hero-avg-cm').textContent = `${analytics.avgContributionMargin.toFixed(2)} د.أ`;
+
+      const counts = { Star: 0, Plowhorse: 0, Puzzle: 0, Dog: 0 };
+      analytics.items.forEach(i => counts[i.quadrant]++);
+      document.getElementById('count-stars').textContent = counts.Star;
+      document.getElementById('count-plowhorses').textContent = counts.Plowhorse;
+      document.getElementById('count-puzzles').textContent = counts.Puzzle;
+      document.getElementById('count-dogs').textContent = counts.Dog;
+
+      const alerts = analytics.items.filter(i => i.foodCostPct > TARGET_FOOD_COST);
+      document.getElementById('erosion-count-badge').textContent = `${alerts.length} تنبيهات`;
+      const alertList = document.getElementById('erosion-alerts-list');
+
+      if (alerts.length === 0) {
+        alertList.innerHTML = `<div class="bg-[#F7F7F8] rounded-2xl p-3.5 text-xs text-[#18181B] font-bold">جميع الأصناف ضمن الحد الآمن للتكلفة (≤ ${TARGET_FOOD_COST}%).</div>`;
+      } else {
+        alertList.innerHTML = alerts.map(item => `
+          <div class="bg-[#F7F7F8] rounded-2xl p-3 flex items-center justify-between gap-2 border border-[#E5E7EB]">
+            <div>
+              <p class="text-xs font-extrabold text-[#18181B]">${item.name}</p>
+              <p class="text-[11px] text-[#52525B]">التكلفة: <strong class="text-[#DF4A16] tabular-nums">${item.foodCostPct.toFixed(1)}%</strong> — المقترح: <strong class="text-[#18181B] tabular-nums">${item.suggestedPrice.toFixed(2)} د.أ</strong></p>
+            </div>
+            <button onclick="jumpToSimulator('${item.id}')" class="shrink-0 bg-[#8E110B] hover:bg-[#4A0404] text-white text-[11px] font-bold px-3 py-1.5 rounded-xl">محاكاة</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderIngredientsView() {
+      const container = document.getElementById('ingredients-list');
+      container.innerHTML = state.ingredients.map(ing => {
+        const effCost = getEffectiveIngredientCost(ing);
+        return `
+          <div class="surface-card rounded-3xl p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#F7F7F8] text-[#52525B] tabular-nums">${ing.code || 'RM'}</span>
+                  <h3 class="text-sm font-extrabold text-[#18181B]">${ing.name}</h3>
+                </div>
+                <p class="text-[11px] text-[#52525B] mt-0.5">${ing.unit} • ${ing.supplier || 'مورد عام'}</p>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="openIngredientModal('${ing.id}')" class="w-8 h-8 rounded-xl bg-[#F7F7F8] hover:bg-[#E5E7EB] flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button onclick="deleteIngredient('${ing.id}')" class="w-8 h-8 rounded-xl bg-[#F7F7F8] hover:bg-[#8E110B] hover:text-white text-[#8E110B] flex items-center justify-center transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center bg-[#F7F7F8] rounded-2xl p-2.5 border border-[#E5E7EB]">
+              <div>
+                <p class="text-[10px] text-[#52525B]">سعر الشراء</p>
+                <p class="text-xs font-extrabold tabular-nums">${Number(ing.price).toFixed(3)}</p>
+              </div>
+              <div class="border-x border-[#E5E7EB]">
+                <p class="text-[10px] text-[#52525B]">الصافي</p>
+                <p class="text-xs font-extrabold tabular-nums">${ing.yieldPct}%</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-[#8E110B] font-bold">السعر الفعلي</p>
+                <p class="text-xs font-black tabular-nums text-[#8E110B]">${effCost.toFixed(3)}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderMenuView(analytics) {
+      const data = analytics || computeAnalytics('ALL');
+      const badge = document.getElementById('groups-limit-badge');
+      badge.textContent = state.plan === 'enterprise'
+        ? `${state.menuGroups.length} جروبات (غير محدود)`
+        : `${state.menuGroups.length} / 10 جروبات`;
+
+      const cats = ['ALL', ...state.menuGroups];
+      document.getElementById('category-pills').innerHTML = cats.map(c => `
+        <div class="inline-flex items-center rounded-full overflow-hidden border ${selectedCategory === c ? 'bg-[#8E110B] text-white border-[#8E110B]' : 'bg-[#F7F7F8] text-[#18181B] border-[#E5E7EB]'}">
+          <button onclick="setCategoryFilter('${c}')" class="px-3 py-1 text-xs font-bold">${c === 'ALL' ? 'الكل' : c}</button>
+          ${c !== 'ALL' ? `<button onclick="deleteMenuGroup('${c}')" class="pl-2 pr-1 text-[10px] opacity-70 hover:opacity-100" title="حذف الجروب">✕</button>` : ''}
+        </div>
+      `).join('');
+
+      const search = (document.getElementById('menu-search').value || '').trim().toLowerCase();
+      const matrixFilter = document.getElementById('menu-matrix-filter').value;
+
+      const filtered = data.items.filter(item => {
+        const matchSearch = !search || item.name.toLowerCase().includes(search);
+        const matchCat = selectedCategory === 'ALL' || item.category === selectedCategory;
+        const matchMatrix = matrixFilter === 'ALL' || item.quadrant === matrixFilter;
+        return matchSearch && matchCat && matchMatrix;
+      });
+
+      const badgeMap = {
+        Star: { label: 'نجم ★', cls: 'bg-[#8E110B] text-white' },
+        Plowhorse: { label: 'حصان عمل ⚡', cls: 'bg-[#DF4A16] text-white' },
+        Puzzle: { label: 'لغز 💎', cls: 'bg-[#18181B] text-white' },
+        Dog: { label: 'ضعيف ⚠️', cls: 'bg-[#F7F7F8] border border-[#D4D4D8] text-[#4A0404]' }
+      };
+
+      const grid = document.getElementById('menu-items-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full surface-card rounded-3xl p-8 text-center text-xs text-[#52525B]">لا توجد أصناف مطابقة للبحث.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const b = badgeMap[item.quadrant];
+        return `
+          <div class="surface-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-base font-extrabold text-[#18181B]">${item.name}</h3>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${b.cls}">${b.label}</span>
+                </div>
+                <p class="text-xs text-[#52525B] mt-0.5">${item.category} • المبيعات: <strong class="tabular-nums text-[#18181B]">${item.salesQty}</strong></p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openKitchenCard('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-[#18181B] text-white text-xs font-bold flex items-center gap-1 hover:bg-black">
+                  <i data-lucide="chef-hat" class="w-3.5 h-3.5"></i>
+                  المطبخ
+                </button>
+                <button onclick="openItemModal('${item.id}')" class="w-8 h-8 rounded-xl bg-[#F7F7F8] hover:bg-[#E5E7EB] flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center bg-[#F7F7F8] rounded-2xl p-2.5 border border-[#E5E7EB]">
+              <div>
+                <p class="text-[10px] text-[#52525B]">السعر</p>
+                <p class="text-xs sm:text-sm font-extrabold tabular-nums">${item.price.toFixed(2)}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-[#52525B]">التكلفة</p>
+                <p class="text-xs sm:text-sm font-extrabold tabular-nums">${item.totalUnitCost.toFixed(3)}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-[#52525B]">نسبة التكلفة</p>
+                <p class="text-xs sm:text-sm font-extrabold tabular-nums ${item.foodCostPct > TARGET_FOOD_COST ? 'text-[#DF4A16]' : ''}">${item.foodCostPct.toFixed(1)}%</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-[#8E110B] font-bold">الهامش</p>
+                <p class="text-xs sm:text-sm font-black tabular-nums text-[#8E110B]">${item.contributionMargin.toFixed(2)}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderMatrixView(analytics) {
+      renderScopeChips('matrix-scope-chips');
+      document.getElementById('matrix-avg-cm').textContent = `${analytics.avgContributionMargin.toFixed(2)} د.أ`;
+      document.getElementById('matrix-pop-bench').textContent = `${Math.ceil(analytics.popularityBenchmark)} وحدة`;
+
+      ['Star', 'Plowhorse', 'Puzzle', 'Dog'].forEach(q => {
+        const list = analytics.items.filter(i => i.quadrant === q);
+        document.getElementById(`quad-count-${q}`).textContent = list.length;
+        const container = document.getElementById(`quad-list-${q}`);
+        if (list.length === 0) {
+          container.innerHTML = `<p class="text-xs text-[#52525B] py-2">لا توجد أصناف في هذا الربع ضمن النطاق المحدد.</p>`;
+          return;
+        }
+        container.innerHTML = list.map(item => `
+          <div class="bg-[#F7F7F8] rounded-2xl p-3.5 space-y-2 border border-[#E5E7EB]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-extrabold text-[#18181B]">${item.name}</span>
+              <span class="text-[11px] font-bold tabular-nums bg-white border border-[#E5E7EB] px-2.5 py-0.5 rounded-full">هامش ${item.contributionMargin.toFixed(2)} د.أ • ${item.salesQty} مبيعة</span>
+            </div>
+            <p class="text-xs text-[#52525B] leading-relaxed bg-white rounded-xl p-2.5 border border-[#E5E7EB]">
+              <strong class="text-[#8E110B]">التوصية:</strong> ${item.playbook}
+            </p>
+          </div>
+        `).join('');
+      });
+    }
+
+    // =========================================================
+    // RECIPE MODAL WITH LIVE PER-INGREDIENT COST & step="any"
+    // =========================================================
+    function handleAddRecipeClick() {
+      const check = canAddRecipeOnCurrentPlan();
+      if (!check.allowed) {
+        showToast(check.reason);
+        openPlansModal();
+        return;
+      }
+      openItemModal();
+    }
+
+    function openItemModal(id = null) {
+      const modal = document.getElementById('modal-item');
+      document.getElementById('form-item').reset();
+      document.getElementById('recipe-rows-container').innerHTML = '';
+
+      const catSelect = document.getElementById('item-category');
+      catSelect.innerHTML = state.menuGroups.map(g => `<option value="${g}">${g}</option>`).join('');
+
+      if (id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        document.getElementById('item-modal-title').textContent = 'تعديل صنف ووصفة';
+        document.getElementById('item-id').value = item.id;
+        document.getElementById('item-name').value = item.name;
+        if (!state.menuGroups.includes(item.category)) {
+          catSelect.innerHTML += `<option value="${item.category}">${item.category}</option>`;
+        }
+        catSelect.value = item.category;
+        document.getElementById('item-price').value = item.price;
+        document.getElementById('item-packaging').value = item.packaging;
+        document.getElementById('item-sales').value = (item.sales && item.sales[state.activeBranch]) ?? 0;
+        (item.recipe || []).forEach(r => addRecipeRow(r.ingId, r.qty));
+      } else {
+        document.getElementById('item-modal-title').textContent = 'إضافة صنف ووصفة';
+        document.getElementById('item-id').value = '';
+        addRecipeRow();
+      }
+
+      updateRecipeModalSummary();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function addRecipeRow(ingId = '', qty = '') {
+      const container = document.getElementById('recipe-rows-container');
+      const row = document.createElement('div');
+      row.className = 'grid grid-cols-12 items-center gap-2 recipe-row bg-white p-2 rounded-xl border border-[#E5E7EB]';
+
+      const opts = state.ingredients.map(i => {
+        const eff = getEffectiveIngredientCost(i).toFixed(3);
+        return `<option value="${i.id}" ${i.id === ingId ? 'selected' : ''}>${i.name} (${i.unit}) - ${eff} د.أ</option>`;
+      }).join('');
+
+      row.innerHTML = `
+        <select onchange="updateRecipeRowCost(this.closest('.recipe-row'))" class="clean-input col-span-12 sm:col-span-5 rounded-xl px-2.5 py-2 text-xs font-bold recipe-ing-select">${opts}</select>
+        <input type="number" step="any" min="0" inputmode="decimal" value="${qty}" required placeholder="0.250" oninput="updateRecipeRowCost(this.closest('.recipe-row'))" class="clean-input col-span-5 sm:col-span-3 rounded-xl px-2.5 py-2 text-xs tabular-nums recipe-qty-input" />
+        <div class="col-span-5 sm:col-span-3 bg-[#F7F7F8] border border-[#E5E7EB] rounded-xl px-2 py-2 text-center">
+          <span class="text-xs font-black tabular-nums text-[#8E110B] recipe-row-cost">0.000 د.أ</span>
+        </div>
+        <button type="button" onclick="this.closest('.recipe-row').remove(); updateRecipeModalSummary();" class="col-span-2 sm:col-span-1 h-8 rounded-xl bg-[#F7F7F8] hover:bg-[#8E110B] hover:text-white text-[#8E110B] flex items-center justify-center transition">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      `;
+      container.appendChild(row);
+      updateRecipeRowCost(row);
+      lucide.createIcons();
+    }
+
+    function updateRecipeRowCost(row) {
+      const ingId = row.querySelector('.recipe-ing-select').value;
+      const qty = parseFloat(row.querySelector('.recipe-qty-input').value) || 0;
+      const ing = state.ingredients.find(i => i.id === ingId);
+      const effPrice = ing ? getEffectiveIngredientCost(ing) : 0;
+      const lineCost = qty * effPrice;
+      row.querySelector('.recipe-row-cost').textContent = `${lineCost.toFixed(3)} د.أ`;
+      updateRecipeModalSummary();
+    }
+
+    function updateRecipeModalSummary() {
+      let ingTotal = 0;
+      document.querySelectorAll('.recipe-row').forEach(row => {
+        const ingId = row.querySelector('.recipe-ing-select').value;
+        const qty = parseFloat(row.querySelector('.recipe-qty-input').value) || 0;
+        const ing = state.ingredients.find(i => i.id === ingId);
+        if (ing) ingTotal += qty * getEffectiveIngredientCost(ing);
+      });
+
+      const pack = parseFloat(document.getElementById('item-packaging').value) || 0;
+      const price = parseFloat(document.getElementById('item-price').value) || 0;
+      const totalCost = ingTotal + pack;
+      const margin = price - totalCost;
+      const fcPct = price > 0 ? (totalCost / price) * 100 : 0;
+
+      document.getElementById('modal-sum-ing').textContent = `${ingTotal.toFixed(3)} د.أ`;
+      document.getElementById('modal-sum-pack').textContent = `${pack.toFixed(3)} د.أ`;
+      document.getElementById('modal-sum-total').textContent = `${totalCost.toFixed(3)} د.أ`;
+      document.getElementById('modal-sum-margin').textContent = `${margin.toFixed(3)} د.أ`;
+      document.getElementById('modal-sum-fc').textContent = `${fcPct.toFixed(1)}%`;
+    }
+
+    function saveMenuItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('item-id').value;
+      const rows = Array.from(document.querySelectorAll('.recipe-row'));
+      const recipe = rows.map(r => ({
+        ingId: r.querySelector('.recipe-ing-select').value,
+        qty: parseFloat(r.querySelector('.recipe-qty-input').value) || 0
+      })).filter(r => r.ingId && r.qty > 0);
+
+      const salesVal = parseFloat(document.getElementById('item-sales').value) || 0;
+
+      if (id) {
+        const idx = state.items.findIndex(i => i.id === id);
+        if (idx !== -1) {
+          state.items[idx] = {
+            ...state.items[idx],
+            name: document.getElementById('item-name').value.trim(),
+            category: document.getElementById('item-category').value,
+            price: parseFloat(document.getElementById('item-price').value) || 0,
+            packaging: parseFloat(document.getElementById('item-packaging').value) || 0,
+            sales: { ...state.items[idx].sales, [state.activeBranch]: salesVal },
+            recipe
+          };
+        }
+        showToast('تم تحديث الصنف والوصفة بنجاح');
+      } else {
+        const check = canAddRecipeOnCurrentPlan();
+        if (!check.allowed) {
+          showToast(check.reason);
+          openPlansModal();
+          return;
+        }
+        const salesObj = {};
+        state.branches.forEach(b => salesObj[b.id] = salesVal);
+        state.items.push({
+          id: 'item-' + Date.now(),
+          name: document.getElementById('item-name').value.trim(),
+          category: document.getElementById('item-category').value,
+          price: parseFloat(document.getElementById('item-price').value) || 0,
+          packaging: parseFloat(document.getElementById('item-packaging').value) || 0,
+          sales: salesObj,
+          recipe
+        });
+        if (state.plan === 'free') state.freeWeeklyCount++;
+        showToast('تمت إضافة الصنف والوصفة بنجاح');
+      }
+
+      saveState();
+      closeModal('modal-item');
+      renderAll();
+    }
+
+    // =========================================================
+    // EXCEL (.xlsx) TEMPLATES, IMPORT & EXPORT (SheetJS)
+    // =========================================================
+    function handleExcelAction(action) {
+      if (state.plan === 'free') {
+        showToast('ميزة استيراد وتصدير إكسل متاحة في باقة الأعمال (7.10 د.أ) والمؤسسات');
+        openPlansModal();
+        return;
+      }
+      if (action === 'downloadIngTemplate') downloadIngredientsTemplate();
+      if (action === 'triggerIngUpload') document.getElementById('input-import-ing').click();
+      if (action === 'exportIngExcel') exportIngredientsExcel();
+      if (action === 'downloadRecTemplate') downloadRecipesTemplate();
+      if (action === 'triggerRecUpload') document.getElementById('input-import-rec').click();
+      if (action === 'exportMenuReport') exportMenuReportExcel();
+    }
+
+    function downloadWorkbook(rows, sheetName, filename) {
+      if (typeof XLSX === 'undefined') {
+        showToast('تعذر تحميل مكتبة إكسل، يرجى التحقق من الاتصال');
+        return;
+      }
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      XLSX.writeFile(wb, filename);
+    }
+
+    function downloadIngredientsTemplate() {
+      const sample = [
+        { 'كود المادة': 'RM-201', 'اسم المادة': 'دجاج مسحب', 'الوحدة': 'Kg', 'سعر الشراء (د.أ)': 4.25, 'نسبة الصافي %': 88, 'الفئة': 'لحوم', 'المورد': 'مزارع الشمال' },
+        { 'كود المادة': 'RM-202', 'اسم المادة': 'جبنة شيدر', 'الوحدة': 'Kg', 'سعر الشراء (د.أ)': 7.00, 'نسبة الصافي %': 95, 'الفئة': 'ألبان', 'المورد': 'ألبان الأردن' },
+        { 'كود المادة': 'RM-203', 'اسم المادة': 'زيت زيتون', 'الوحدة': 'L', 'سعر الشراء (د.أ)': 6.50, 'نسبة الصافي %': 100, 'الفئة': 'زيوت', 'المورد': 'معصرة إربد' }
+      ];
+      downloadWorkbook(sample, 'المواد الأولية', 'قالب_المواد_الأولية_منيو_برو.xlsx');
+      showToast('تم تحميل قالب إكسل المواد الأولية (.xlsx)');
+    }
+
+    function exportIngredientsExcel() {
+      const rows = state.ingredients.map(i => ({
+        'كود المادة': i.code || '',
+        'اسم المادة': i.name,
+        'الوحدة': i.unit,
+        'سعر الشراء (د.أ)': Number(i.price),
+        'نسبة الصافي %': Number(i.yieldPct),
+        'السعر الفعلي (د.أ)': Number(getEffectiveIngredientCost(i).toFixed(3)),
+        'الفئة': i.category || '',
+        'المورد': i.supplier || ''
+      }));
+      downloadWorkbook(rows, 'المواد الأولية', 'المواد_الأولية_منيو_برو.xlsx');
+      showToast('تم تصدير المواد الأولية بصيغة Excel');
+    }
+
+    function importIngredientsExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+          let count = 0;
+          rows.forEach(r => {
+            const name = (r['اسم المادة'] || '').toString().trim();
+            if (!name) return;
+            const existing = state.ingredients.find(i => i.name === name);
+            const obj = {
+              id: existing ? existing.id : ('ing-' + Date.now() + Math.random().toString(36).slice(2, 6)),
+              code: (r['كود المادة'] || 'RM').toString(),
+              name,
+              unit: (r['الوحدة'] || 'Kg').toString(),
+              price: parseFloat(r['سعر الشراء (د.أ)']) || 1,
+              yieldPct: parseFloat(r['نسبة الصافي %']) || 100,
+              category: (r['الفئة'] || 'عام').toString(),
+              supplier: (r['المورد'] || 'مورد محلي').toString()
+            };
+            if (existing) Object.assign(existing, obj);
+            else state.ingredients.push(obj);
+            count++;
+          });
+          saveState();
+          renderAll();
+          showToast(`تم استيراد وتحديث ${count} مادة أولية بنجاح`);
+        } catch (err) {
+          showToast('تعذر قراءة ملف الإكسل، تأكد من الأعمدة المطلوبة');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = '';
+    }
+
+    function downloadRecipesTemplate() {
+      const sample = [
+        { 'اسم الصنف': 'بيتزا خضار', 'الجروب': 'بيتزا', 'سعر البيع (د.أ)': 5.75, 'تكلفة التغليف (د.أ)': 0.35, 'المبيعات الشهرية': 120, 'اسم المادة الأولية': 'عجين بيتزا', 'الكمية': 0.250, 'الوحدة': 'Kg' },
+        { 'اسم الصنف': 'بيتزا خضار', 'الجروب': 'بيتزا', 'سعر البيع (د.أ)': 5.75, 'تكلفة التغليف (د.أ)': 0.35, 'المبيعات الشهرية': 120, 'اسم المادة الأولية': 'بيتزا صوص', 'الكمية': 0.100, 'الوحدة': 'Kg' },
+        { 'اسم الصنف': 'بيتزا خضار', 'الجروب': 'بيتزا', 'سعر البيع (د.أ)': 5.75, 'تكلفة التغليف (د.أ)': 0.35, 'المبيعات الشهرية': 120, 'اسم المادة الأولية': 'موزاريلا', 'الكمية': 0.130, 'الوحدة': 'Kg' }
+      ];
+      downloadWorkbook(sample, 'الوصفات', 'قالب_الوصفات_منيو_برو.xlsx');
+      showToast('تم تحميل قالب إكسل الوصفات (.xlsx)');
+    }
+
+    function importRecipesExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+          const grouped = {};
+          rows.forEach(r => {
+            const itemName = (r['اسم الصنف'] || '').toString().trim();
+            if (!itemName) return;
+            if (!grouped[itemName]) {
+              grouped[itemName] = {
+                name: itemName,
+                category: (r['الجروب'] || state.menuGroups[0] || 'عام').toString().trim(),
+                price: parseFloat(r['سعر البيع (د.أ)']) || 1,
+                packaging: parseFloat(r['تكلفة التغليف (د.أ)']) || 0,
+                salesQty: parseFloat(r['المبيعات الشهرية']) || 0,
+                recipe: []
+              };
+            }
+            const ingName = (r['اسم المادة الأولية'] || '').toString().trim();
+            const qty = parseFloat(r['الكمية']) || 0;
+            if (ingName && qty > 0) {
+              let ing = state.ingredients.find(i => i.name === ingName);
+              if (!ing) {
+                ing = {
+                  id: 'ing-' + Date.now() + Math.random().toString(36).slice(2, 6),
+                  code: 'RM-NEW', name: ingName, price: 1.0,
+                  unit: (r['الوحدة'] || 'Kg').toString(), yieldPct: 100, category: 'مستورد', supplier: 'عام'
+                };
+                state.ingredients.push(ing);
+              }
+              grouped[itemName].recipe.push({ ingId: ing.id, qty });
+            }
+          });
+
+          let imported = 0;
+          Object.values(grouped).forEach(g => {
+            if (!state.menuGroups.includes(g.category)) {
+              if (state.plan === 'enterprise' || state.menuGroups.length < 10) {
+                state.menuGroups.push(g.category);
+              }
+            }
+            const existing = state.items.find(i => i.name === g.name);
+            if (existing) {
+              existing.category = g.category;
+              existing.price = g.price;
+              existing.packaging = g.packaging;
+              existing.sales[state.activeBranch] = g.salesQty;
+              existing.recipe = g.recipe;
+            } else {
+              const salesObj = {};
+              state.branches.forEach(b => salesObj[b.id] = g.salesQty);
+              state.items.push({
+                id: 'item-' + Date.now() + Math.random().toString(36).slice(2, 6),
+                name: g.name, category: g.category, price: g.price, packaging: g.packaging,
+                sales: salesObj, recipe: g.recipe
+              });
+            }
+            imported++;
+          });
+
+          saveState();
+          renderAll();
+          showToast(`تم استيراد ${imported} وصفة بنجاح من ملف إكسل`);
+        } catch (err) {
+          showToast('تعذر قراءة ملف الوصفات، تأكد من الأعمدة المطلوبة');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = '';
+    }
+
+    function exportMenuReportExcel() {
+      const analytics = computeAnalytics();
+      const rows = analytics.items.map(i => ({
+        'الصنف': i.name,
+        'الجروب': i.category,
+        'سعر البيع (د.أ)': Number(i.price.toFixed(2)),
+        'تكلفة الوحدة (د.أ)': Number(i.totalUnitCost.toFixed(3)),
+        'نسبة التكلفة %': Number(i.foodCostPct.toFixed(1)),
+        'هامش المساهمة (د.أ)': Number(i.contributionMargin.toFixed(2)),
+        'المبيعات': i.salesQty,
+        'التصنيف': i.quadrant,
+        'التوصية': i.playbook
+      }));
+      downloadWorkbook(rows, 'تقرير هندسة المنيو', 'تقرير_هندسة_المنيو_منيو_برو.xlsx');
+      showToast('تم تصدير تقرير هندسة المنيو (.xlsx)');
+    }
+
+    // =========================================================
+    // MENU GROUPS & BRANCHES MANAGEMENT
+    // =========================================================
+    function addMenuGroup() {
+      const input = document.getElementById('new-group-input');
+      const name = input.value.trim();
+      if (!name) return;
+      if (state.menuGroups.includes(name)) {
+        showToast('هذا الجروب موجود مسبقاً');
+        return;
+      }
+      if (state.plan !== 'enterprise' && state.menuGroups.length >= 10) {
+        showToast('الحد الأقصى في باقة الأعمال هو 10 جروبات. قم بالترقية للمؤسسات لعدد غير محدود.');
+        openPlansModal();
+        return;
+      }
+      state.menuGroups.push(name);
+      input.value = '';
+      saveState();
+      renderAll();
+      showToast(`تمت إضافة الجروب: ${name}`);
+    }
+
+    function deleteMenuGroup(name) {
+      if (state.menuGroups.length <= 1) {
+        showToast('يجب الإبقاء على جروب واحد على الأقل');
+        return;
+      }
+      state.menuGroups = state.menuGroups.filter(g => g !== name);
+      if (selectedCategory === name) selectedCategory = 'ALL';
+      if (state.analysisScope === name) state.analysisScope = 'ALL';
+      saveState();
+      renderAll();
+      showToast(`تم حذف الجروب: ${name}`);
+    }
+
+    function handleAddBranchClick() {
+      if (state.plan !== 'enterprise') {
+        showToast('فتح أكثر من فرع متاح في باقة المؤسسات (10.65 د.أ / شهرياً)');
+        openPlansModal();
+        return;
+      }
+      document.getElementById('new-branch-name').value = '';
+      openModal('modal-branch');
+    }
+
+    function saveNewBranch(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-branch-name').value.trim();
+      const clone = document.getElementById('clone-branch-menu').checked;
+      const newId = 'br-' + Date.now();
+      state.branches.push({ id: newId, name });
+      state.items.forEach(item => {
+        item.sales[newId] = clone ? (item.sales[state.activeBranch] || 50) : 0;
+      });
+      state.activeBranch = newId;
+      saveState();
+      closeModal('modal-branch');
+      renderAll();
+      showToast(`تم فتح الفرع الجديد: ${name}`);
+    }
+
+    function onBranchChange(branchId) {
+      state.activeBranch = branchId;
+      saveState();
+      renderAll();
+      showToast('تم التبديل للفرع المحدد');
+    }
+
+    // =========================================================
+    // INGREDIENTS CRUD
+    // =========================================================
+    function openIngredientModal(id = null) {
+      document.getElementById('form-ingredient').reset();
+      if (id) {
+        const ing = state.ingredients.find(i => i.id === id);
+        if (!ing) return;
+        document.getElementById('ing-modal-title').textContent = 'تعديل مادة أولية';
+        document.getElementById('ing-id').value = ing.id;
+        document.getElementById('ing-code').value = ing.code || '';
+        document.getElementById('ing-name').value = ing.name;
+        document.getElementById('ing-price').value = ing.price;
+        document.getElementById('ing-unit').value = ing.unit;
+        document.getElementById('ing-yield').value = ing.yieldPct;
+        document.getElementById('ing-supplier').value = ing.supplier || '';
+      } else {
+        document.getElementById('ing-modal-title').textContent = 'إضافة مادة أولية';
+        document.getElementById('ing-id').value = '';
+      }
+      openModal('modal-ingredient');
+    }
+
+    function saveIngredient(e) {
+      e.preventDefault();
+      const id = document.getElementById('ing-id').value;
+      const obj = {
+        id: id || ('ing-' + Date.now()),
+        code: document.getElementById('ing-code').value.trim() || 'RM',
+        name: document.getElementById('ing-name').value.trim(),
+        price: parseFloat(document.getElementById('ing-price').value) || 0,
+        unit: document.getElementById('ing-unit').value,
+        yieldPct: parseFloat(document.getElementById('ing-yield').value) || 100,
+        supplier: document.getElementById('ing-supplier').value.trim() || 'مورد محلي'
+      };
+      if (id) {
+        const idx = state.ingredients.findIndex(i => i.id === id);
+        if (idx !== -1) state.ingredients[idx] = obj;
+        showToast('تم تحديث المادة وإعادة حساب التكاليف');
+      } else {
+        state.ingredients.push(obj);
+        showToast('تمت إضافة المادة الأولية');
+      }
+      saveState();
+      closeModal('modal-ingredient');
+      renderAll();
+    }
+
+    function deleteIngredient(id) {
+      state.ingredients = state.ingredients.filter(i => i.id !== id);
+      state.items.forEach(item => { item.recipe = (item.recipe || []).filter(r => r.ingId !== id); });
+      saveState();
+      renderAll();
+      showToast('تم حذف المادة الأولية');
+    }
+
+    // =========================================================
+    // SIMULATOR, COMBO & POS API ACTIONS
+    // =========================================================
+    function populateSimulatorSelects() {
+      const opts = state.items.map(i => `<option value="${i.id}">${i.name} (${i.price.toFixed(2)} د.أ)</option>`).join('');
+      ['sim-item-select', 'combo-item-1', 'combo-item-2'].forEach((id, idx) => {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = opts;
+        if (prev && state.items.some(i => i.id === prev)) el.value = prev;
+        else if (idx === 2 && state.items.length > 1) el.value = state.items[1].id;
+      });
+      initSimulatorForSelected();
+      runComboSimulation();
+    }
+
+    function initSimulatorForSelected() {
+      const item = state.items.find(i => i.id === document.getElementById('sim-item-select').value);
+      if (!item) return;
+      const slider = document.getElementById('sim-price-slider');
+      slider.min = Math.max(0.5, (item.price * 0.5).toFixed(2));
+      slider.max = (item.price * 2).toFixed(2);
+      slider.value = item.price;
+      document.getElementById('sim-cost-slider').value = 0;
+      runPriceSimulation();
+    }
+
+    function runPriceSimulation() {
+      const item = state.items.find(i => i.id === document.getElementById('sim-item-select').value);
+      if (!item) return;
+      const newPrice = parseFloat(document.getElementById('sim-price-slider').value);
+      const costChangePct = parseFloat(document.getElementById('sim-cost-slider').value);
+
+      document.getElementById('sim-price-val').textContent = `${newPrice.toFixed(2)} د.أ`;
+      document.getElementById('sim-cost-val').textContent = `${costChangePct > 0 ? '+' : ''}${costChangePct}%`;
+
+      const baseCost = getItemRecipeCost(item);
+      const currMargin = item.price - baseCost;
+      const currFc = item.price > 0 ? (baseCost / item.price) * 100 : 0;
+
+      const simCost = baseCost * (1 + costChangePct / 100);
+      const newMargin = newPrice - simCost;
+      const newFc = newPrice > 0 ? (simCost / newPrice) * 100 : 0;
+
+      document.getElementById('sim-curr-margin').textContent = `${currMargin.toFixed(2)} د.أ`;
+      document.getElementById('sim-curr-fc').textContent = `تكلفة: ${currFc.toFixed(1)}%`;
+      document.getElementById('sim-new-margin').textContent = `${newMargin.toFixed(2)} د.أ`;
+      document.getElementById('sim-new-fc').textContent = `تكلفة: ${newFc.toFixed(1)}%`;
+
+      const box = document.getElementById('sim-breakeven-box');
+      if (newMargin <= 0) {
+        box.innerHTML = `<strong class="text-[#DF4A16]">تحذير:</strong> السعر المقترح يحقق خسارة صافية!`;
+      } else if (newMargin > currMargin) {
+        const drop = ((newMargin - currMargin) / newMargin) * 100;
+        box.innerHTML = `<strong>نقطة التعادل:</strong> حتى لو انخفضت المبيعات بنسبة <strong class="text-[#8E110B] tabular-nums">${drop.toFixed(1)}%</strong>، سيبقى صافي ربحك أعلى من الوضع الحالي.`;
+      } else if (newMargin < currMargin) {
+        const gain = ((currMargin - newMargin) / newMargin) * 100;
+        box.innerHTML = `<strong>نقطة التعادل:</strong> تحتاج زيادة مبيعات بنسبة <strong class="text-[#DF4A16] tabular-nums">${gain.toFixed(1)}%</strong> لتعويض انخفاض الهامش.`;
+      } else {
+        box.innerHTML = `حرّك الأشرطة أعلاه لمحاكاة أثر تغيير السعر أو تكلفة المكونات.`;
+      }
+    }
+
+    function runComboSimulation() {
+      const i1 = state.items.find(i => i.id === document.getElementById('combo-item-1').value);
+      const i2 = state.items.find(i => i.id === document.getElementById('combo-item-2').value);
+      if (!i1 || !i2) return;
+      const disc = parseFloat(document.getElementById('combo-discount-slider').value);
+      document.getElementById('combo-discount-val').textContent = `${disc}%`;
+
+      const cost = getItemRecipeCost(i1) + getItemRecipeCost(i2);
+      const orig = i1.price + i2.price;
+      const price = orig * (1 - disc / 100);
+      const profit = price - cost;
+      const fc = price > 0 ? (cost / price) * 100 : 0;
+
+      document.getElementById('combo-cost').textContent = cost.toFixed(2);
+      document.getElementById('combo-price').textContent = price.toFixed(2);
+      document.getElementById('combo-profit').textContent = profit.toFixed(2);
+      document.getElementById('combo-insight').innerHTML = `السعر الأصلي <strong class="tabular-nums">${orig.toFixed(2)} د.أ</strong> — نسبة تكلفة الكومبو <strong class="tabular-nums text-[#8E110B]">${fc.toFixed(1)}%</strong>.`;
+    }
+
+    function testPosConnection() {
+      const provider = document.getElementById('pos-provider').value;
+      const badge = document.getElementById('pos-status-badge');
+      badge.textContent = `متصل بـ ${provider} ✓`;
+      badge.className = 'px-3 py-1 rounded-full bg-[#8E110B] text-white text-xs font-bold';
+      showToast(`تم الاتصال بنجاح مع ${provider}`);
+    }
+
+    function syncPosSales() {
+      state.items.forEach(item => {
+        const curr = item.sales[state.activeBranch] || 50;
+        item.sales[state.activeBranch] = Math.max(10, curr + Math.floor(Math.random() * 21) - 5);
+      });
+      saveState();
+      renderAll();
+      showToast('تمت مزامنة مبيعات نقاط البيع وتحديث المصفوفة فوراً');
+    }
+
+    // =========================================================
+    // MODALS, NAVIGATION & INIT
+    // =========================================================
+    function openKitchenCard(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      document.getElementById('kitchen-item-name').textContent = item.name;
+      document.getElementById('kitchen-item-cat').textContent = `الجروب: ${item.category}`;
+      document.getElementById('kitchen-ingredients-table').innerHTML = (item.recipe || []).map(r => {
+        const ing = state.ingredients.find(i => i.id === r.ingId);
+        if (!ing) return '';
+        let qtyText = `${r.qty} ${ing.unit}`;
+        if (ing.unit === 'Kg' && r.qty < 1) qtyText = `${Math.round(r.qty * 1000)} غرام`;
+        if (ing.unit === 'L' && r.qty < 1) qtyText = `${Math.round(r.qty * 1000)} مل`;
+        return `<div class="flex items-center justify-between px-4 py-3 bg-white"><span class="text-sm font-bold">${ing.name}</span><span class="text-sm font-black tabular-nums text-[#8E110B] bg-[#F7F7F8] px-3 py-1 rounded-full">${qtyText}</span></div>`;
+      }).join('');
+      openModal('modal-kitchen');
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function openPlansModal() { openModal('modal-plans'); }
+    function openResetConfirmModal() { openModal('modal-reset'); }
+
+    function confirmResetDemo() {
+      state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      saveState();
+      closeModal('modal-reset');
+      renderAll();
+      showToast('تمت استعادة البيانات التجريبية بنجاح');
+    }
+
+    function switchView(view) {
+      activeView = view;
+      ['dashboard', 'ingredients', 'menu', 'matrix', 'simulator'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+        const btn = document.getElementById(`nav-${v}`);
+        btn.className = v === view
+          ? 'nav-btn flex-1 flex flex-col items-center justify-center py-2 rounded-full bg-[#8E110B] text-white shadow-md transition-all'
+          : 'nav-btn flex-1 flex flex-col items-center justify-center py-2 rounded-full text-[#52525B] hover:text-[#8E110B] hover:bg-[#F7F7F8] transition-all';
+      });
+      if (view === 'simulator') populateSimulatorSelects();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setOperatingMode(mode) {
+      state.operatingMode = mode;
+      saveState();
+      renderAll();
+    }
+
+    function updateGlobalCommission(val) {
+      state.deliveryCommission = Math.max(0, Math.min(50, parseFloat(val) || 0));
+      saveState();
+      renderAll();
+    }
+
+    function setCategoryFilter(cat) {
+      selectedCategory = cat;
+      renderMenuView();
+    }
+
+    function jumpToSimulator(itemId) {
+      switchView('simulator');
+      document.getElementById('sim-item-select').value = itemId;
+      initSimulatorForSelected();
+    }
+
+    function renderAll() {
+      renderHeaderControls();
+      const analytics = computeAnalytics();
+      renderDashboard(analytics);
+      renderIngredientsView();
+      renderMenuView(computeAnalytics('ALL'));
+      renderMatrixView(analytics);
+      if (activeView === 'simulator') populateSimulatorSelects();
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      buildDialTicks();
+      switchView('dashboard');
+      renderAll();
+    });
+  </script>
+</body>
+</html>
