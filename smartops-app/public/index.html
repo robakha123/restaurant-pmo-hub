@@ -3,171 +3,221 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SmartOps | نظام إدارة العمليات والتشغيل</title>
+  <title>SmartOps | Luxury Restaurant Operations</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body {
+    * { box-sizing: border-box; }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #07080c;
       font-family: 'Cairo', sans-serif;
-      background: radial-gradient(circle at top right, #1e1b4b, #09090b 55%, #020617);
-      color: #f8fafc;
-      min-height: 100vh;
+      overflow: hidden;
     }
-    .glass {
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+    #stitch-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: #07080c;
     }
-    .glass-card {
-      background: linear-gradient(145deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.75));
-      backdrop-filter: blur(14px);
+    .glass-bar {
+      background: rgba(10, 12, 18, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: all 0.2s ease;
     }
-    .nav-pill-active {
-      background: linear-gradient(135deg, #6366f1, #4f46e5);
-      color: #fff;
-      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
+    .glass-pill:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .glass-pill.active {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(99, 102, 241, 0.28));
+      border-color: rgba(212, 175, 55, 0.65);
+      color: #fde68a;
     }
   </style>
 </head>
-<body class="antialiased selection:bg-indigo-500 selection:text-white">
+<body class="flex flex-col h-screen w-screen text-slate-100">
 
-  <!-- ========================================================= -->
-  <!-- 1. شاشة تسجيل الدخول (Login Screen)                       -->
-  <!-- ========================================================= -->
-  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
-    <div class="glass-card w-full max-w-md rounded-3xl p-7 sm:p-9 shadow-2xl space-y-6">
-      <div class="text-center space-y-2">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-2xl font-black shadow-lg shadow-indigo-500/30">
-          SO
-        </div>
-        <h1 class="text-2xl font-black tracking-tight">SmartOps</h1>
-        <p class="text-xs text-slate-400">نظام إدارة العمليات والشفتات للمطاعم والكافيهات</p>
-      </div>
-
-      <form onsubmit="handleLogin(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1.5">الرقم الوظيفي (Employee ID)</label>
-          <input id="emp-code" type="text" required placeholder="مثال: EMP101" dir="ltr"
-            class="w-full rounded-xl bg-slate-900/80 border border-slate-700/80 px-4 py-3 text-sm text-left text-white focus:outline-none focus:border-indigo-500" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1.5">رمز الدخول السريع (PIN)</label>
-          <input id="pin-code" type="password" required maxlength="8" placeholder="••••" dir="ltr"
-            class="w-full rounded-xl bg-slate-900/80 border border-slate-700/80 px-4 py-3 text-sm text-left tracking-widest text-white focus:outline-none focus:border-indigo-500" />
-        </div>
-
-        <p id="login-error" class="hidden text-xs font-bold text-rose-400 bg-rose-950/50 border border-rose-500/30 rounded-xl p-3 text-center"></p>
-
-        <button id="login-btn" type="submit"
-          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 font-extrabold text-sm shadow-lg shadow-indigo-500/25 transition">
-          تسجيل الدخول للوردية
-        </button>
-      </form>
-
-      <!-- أزرار دخول سريع للاختبار حسب الصلاحية -->
-      <div class="pt-3 border-t border-slate-800 space-y-2">
-        <p class="text-[11px] text-slate-400 text-center">دخول سريع لاختبار الصلاحيات:</p>
-        <div class="grid grid-cols-2 gap-2 text-[11px]">
-          <button type="button" onclick="quickFill('EMP101','1111')" class="glass hover:bg-slate-800/80 py-2 px-2.5 rounded-xl text-slate-300 font-bold">موظف (EMP101)</button>
-          <button type="button" onclick="quickFill('SUP201','2222')" class="glass hover:bg-slate-800/80 py-2 px-2.5 rounded-xl text-slate-300 font-bold">مشرف (SUP201)</button>
-          <button type="button" onclick="quickFill('MGR301','3333')" class="glass hover:bg-slate-800/80 py-2 px-2.5 rounded-xl text-slate-300 font-bold">مدير فرع (MGR301)</button>
-          <button type="button" onclick="quickFill('HQ999','9999')" class="glass hover:bg-slate-800/80 py-2 px-2.5 rounded-xl text-slate-300 font-bold">الإدارة العليا (HQ999)</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- 2. التطبيق الرئيسي (Main Authenticated Shell)             -->
-  <!-- ========================================================= -->
-  <div id="app-shell" class="hidden min-h-screen flex flex-col">
-    <!-- الشريط العلوي -->
-    <header class="glass sticky top-0 z-40 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center font-black text-sm">SO</div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 id="user-name" class="text-sm font-extrabold"></h2>
-            <span id="role-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30"></span>
-          </div>
-          <p id="branch-section-label" class="text-[11px] text-slate-400"></p>
-        </div>
+  <!-- شريط التحكم والتنقل بين شاشات Stitch الأصلية (يظهر بعد تسجيل الدخول) -->
+  <header id="top-bar" class="hidden glass-bar z-40 px-3 sm:px-5 py-2.5 flex flex-col gap-2 shrink-0">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
+        <span id="user-badge" class="text-xs sm:text-sm font-extrabold text-amber-200"></span>
+        <span id="role-label" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-bold"></span>
       </div>
 
       <div class="flex items-center gap-2">
-        <select id="hq-branch-select" onchange="loadDashboardData()" class="hidden bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200"></select>
-        <button onclick="logout()" class="glass hover:bg-rose-500/20 hover:border-rose-500/40 text-slate-300 hover:text-rose-300 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+        <button onclick="openLiveModal()" class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-bold text-emerald-300">
+          + تسجيل حي (مهام / هدر / شفت)
+        </button>
+        <button onclick="logout()" class="glass-pill hover:border-rose-500/50 px-3 py-1.5 rounded-xl text-[11px] font-bold text-rose-300">
           خروج
         </button>
       </div>
-    </header>
+    </div>
 
-    <!-- شريط التنقل حسب صلاحية الدور -->
-    <nav id="role-nav" class="px-4 sm:px-6 pt-4 flex items-center gap-2 overflow-x-auto"></nav>
+    <!-- شريط شاشات Google Stitch المتاحة لدور المستخدم -->
+    <nav id="screen-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></nav>
+  </header>
 
-    <!-- محتوى الشاشة النشطة -->
-    <main id="screen-container" class="flex-1 p-4 sm:p-6 max-w-5xl w-full mx-auto space-y-5"></main>
+  <!-- إطار عرض شاشات Google Stitch الأصلية بنسبة 100% -->
+  <div class="relative flex-1 w-full h-full overflow-hidden">
+    <iframe id="stitch-frame" src="/smartops_welcome/code.html"></iframe>
+
+    <!-- شريط دخول سريع عائم يظهر فقط على شاشة الترحيب والدخول لربط مصادقة Stitch -->
+    <div id="auth-overlay" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-md glass-bar border border-amber-500/30 rounded-2xl p-3.5 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[11px] font-extrabold text-amber-300">بوابة الدخول الفعلي (SmartOps Auth)</span>
+        <div class="flex gap-1.5">
+          <button onclick="loadScreen('/smartops_welcome/code.html')" class="text-[10px] text-slate-400 hover:text-white underline">الترحيب</button>
+          <button onclick="loadScreen('/smartops_login_activation/code.html')" class="text-[10px] text-slate-400 hover:text-white underline">شاشة التفعيل</button>
+        </div>
+      </div>
+
+      <form onsubmit="handleAuthLogin(event)" class="flex gap-2 mb-2">
+        <input id="code-input" type="text" placeholder="EMP101" dir="ltr" required
+          class="w-1/3 bg-black/50 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
+        <input id="pin-input" type="password" placeholder="PIN (1111)" dir="ltr" required
+          class="w-1/3 bg-black/50 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
+        <button type="submit" class="w-1/3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 font-black text-xs py-1.5">
+          دخول
+        </button>
+      </form>
+
+      <div class="grid grid-cols-4 gap-1 text-[10px]">
+        <button type="button" onclick="quickLogin('EMP101','1111')" class="glass-pill py-1 rounded-lg text-center font-bold">موظف</button>
+        <button type="button" onclick="quickLogin('SUP201','2222')" class="glass-pill py-1 rounded-lg text-center font-bold">مشرف</button>
+        <button type="button" onclick="quickLogin('MGR301','3333')" class="glass-pill py-1 rounded-lg text-center font-bold">مدير فرع</button>
+        <button type="button" onclick="quickLogin('HQ999','9999')" class="glass-pill py-1 rounded-lg text-center font-bold">HQ المالك</button>
+      </div>
+      <p id="auth-err" class="hidden text-[11px] text-rose-400 text-center mt-1.5 font-bold"></p>
+    </div>
   </div>
 
-  <!-- إشعار Toast -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden glass px-5 py-3 rounded-2xl text-xs font-bold text-emerald-300 border-emerald-500/30 shadow-xl"></div>
+  <!-- نافذة تفاعلية لحفظ البيانات الفعلية في SQLite أثناء تصفح شاشات Stitch -->
+  <div id="live-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-bar border border-white/15 rounded-3xl w-full max-w-lg p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-amber-300">العمليات الحية المرتبطة بقاعدة البيانات</h3>
+        <button onclick="closeLiveModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2">✕</button>
+      </div>
+
+      <!-- المهام الحية -->
+      <div class="space-y-2">
+        <p class="text-xs font-bold text-slate-300">مهام الشفت الحالية (اضغط لتحديث الحالة):</p>
+        <div id="live-tasks-list" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+      </div>
+
+      <!-- تسجيل هدر أو بلاغ سريع -->
+      <form onsubmit="saveLiveLog(event)" class="pt-3 border-t border-white/10 space-y-2.5">
+        <p class="text-xs font-bold text-slate-300">إضافة سجل هدر / صيانة / بلاغ:</p>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="m-log-type" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs">
+            <option value="waste">سجل هدر</option>
+            <option value="maintenance">طلب صيانة</option>
+            <option value="incident">بلاغ تشغيلي</option>
+          </select>
+          <input id="m-log-cost" type="number" step="0.01" placeholder="التكلفة التقديرية (د.أ)" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs" />
+        </div>
+        <input id="m-log-desc" required placeholder="وصف الهدر أو البلاغ..." class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs" />
+        <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold">حفظ في قاعدة البيانات</button>
+      </form>
+    </div>
+  </div>
 
   <script>
     const TOKEN_KEY = 'smartops_token';
     let currentUser = null;
-    let dashData = { branches: [], tasks: [], logs: [], shifts: [], sops: [] };
-    let activeTab = '';
+    let activeScreenUrl = '';
 
-    const ROLE_NAMES = {
-      staff: 'موظف تشغيل',
-      supervisor: 'مشرف قسم',
-      branch_manager: 'مدير فرع',
-      hq_owner: 'الإدارة العليا (HQ)'
-    };
-
-    // تعريف التبويبات المعزولة لكل دور
-    const ROLE_TABS = {
+    // خريطة شاشات Google Stitch الأصلية معزولة حسب صلاحية كل دور
+    const ROLE_SCREENS = {
       staff: [
-        { id: 'tasks', label: 'مهام الشفت' },
-        { id: 'quick_log', label: 'تسجيل هدر / بلاغ' },
-        { id: 'handover', label: 'تسليم الشفت' },
-        { id: 'sops', label: 'دليل التشغيل (SOPs)' }
+        { title: 'مهام الشفت', url: '/smartops_staff_shift_tasks/code.html' },
+        { title: 'تسجيل سريع', url: '/smartops_quick_log/code.html' },
+        { title: 'استلام/تسليم الشفت', url: '/smartops_shift_handover/code.html' },
+        { title: 'إنهاء الشفت', url: '/smartops_end_handover_shift/code.html' },
+        { title: 'دليل المهام', url: '/smartops_role_catalog_guide/code.html' }
       ],
       supervisor: [
-        { id: 'supervisor_view', label: 'لوحة المشرف' },
-        { id: 'tasks', label: 'مهام القسم' },
-        { id: 'quick_log', label: 'الهدر والبلاغات' },
-        { id: 'handover', label: 'محاضر الشفتات' },
-        { id: 'sops', label: 'دليل SOPs' }
+        { title: 'لوحة مشرف القسم', url: '/smartops_section_supervisor/code.html' },
+        { title: 'مهام الشفت', url: '/smartops_staff_shift_tasks/code.html' },
+        { title: 'تسليم الشفت', url: '/smartops_shift_handover/code.html' },
+        { title: 'تسجيل سريع', url: '/smartops_quick_log/code.html' },
+        { title: 'إجراءات SOPs', url: '/smartops_roles_sops/code.html' }
       ],
       branch_manager: [
-        { id: 'manager_view', label: 'لوحة مدير الفرع' },
-        { id: 'tasks', label: 'إدارة المهام' },
-        { id: 'quick_log', label: 'سجلات الهدر والصيانة' },
-        { id: 'handover', label: 'سجل الشفتات' },
-        { id: 'sops', label: 'الكتالوج والـ SOPs' }
+        { title: 'لوحة مدير الفرع', url: '/smartops_branch_manager/code.html' },
+        { title: 'جدولة الفريق', url: '/smartops_team_shifts/code.html' },
+        { title: 'سجلات العمليات', url: '/smartops_operations_logs/code.html' },
+        { title: 'الأدوار و SOPs', url: '/smartops_roles_sops/code.html' },
+        { title: 'دليل الكتالوج', url: '/smartops_role_catalog_guide/code.html' }
       ],
       hq_owner: [
-        { id: 'hq_view', label: 'لوحة المالك (HQ)' },
-        { id: 'manager_view', label: 'أداء الفرع' },
-        { id: 'quick_log', label: 'سجل العمليات' },
-        { id: 'handover', label: 'الشفتات' }
+        { title: 'لوحة المالك (HQ)', url: '/smartops_hq_owner_view/code.html' },
+        { title: 'لوحة مدير الفرع', url: '/smartops_branch_manager/code.html' },
+        { title: 'سجلات العمليات', url: '/smartops_operations_logs/code.html' },
+        { title: 'جدولة الشفتات', url: '/smartops_team_shifts/code.html' },
+        { title: 'الأدوار و SOPs', url: '/smartops_roles_sops/code.html' },
+        { title: 'الباقات والفوترة', url: '/smartops_plans_billing/code.html' }
       ]
     };
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 2600);
+    const ROLE_LABELS = {
+      staff: 'موظف',
+      supervisor: 'مشرف قسم',
+      branch_manager: 'مدير فرع',
+      hq_owner: 'الإدارة العليا'
+    };
+
+    const frame = document.getElementById('stitch-frame');
+
+    function loadScreen(url) {
+      activeScreenUrl = url;
+      frame.src = url;
+      if (currentUser) renderTabs();
     }
 
-    function quickFill(code, pin) {
-      document.getElementById('emp-code').value = code;
-      document.getElementById('pin-code').value = pin;
-    }
+    // ربط أزرار شاشات Stitch الداخلية للتنقل السلس بين الشاشات
+    frame.addEventListener('load', () => {
+      try {
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        if (!doc) return;
+
+        doc.addEventListener('click', (e) => {
+          const clickable = e.target.closest('button, a');
+          if (!clickable) return;
+          const txt = (clickable.innerText || '').toLowerCase();
+
+          if (!currentUser) {
+            if (txt.includes('start') || txt.includes('get started') || txt.includes('login') || txt.includes('ابدأ') || txt.includes('دخول')) {
+              loadScreen('/smartops_login_activation/code.html');
+            }
+            return;
+          }
+
+          if (txt.includes('handover') || txt.includes('تسليم')) {
+            loadScreen('/smartops_shift_handover/code.html');
+          } else if (txt.includes('quick') || txt.includes('log') || txt.includes('هدر') || txt.includes('بلاغ')) {
+            loadScreen('/smartops_quick_log/code.html');
+          } else if (txt.includes('end shift') || txt.includes('إنهاء')) {
+            loadScreen('/smartops_end_handover_shift/code.html');
+          } else if (txt.includes('sop') || txt.includes('guide') || txt.includes('دليل')) {
+            loadScreen('/smartops_role_catalog_guide/code.html');
+          }
+        });
+      } catch (err) {}
+    });
 
     async function apiFetch(url, options = {}) {
       const token = localStorage.getItem(TOKEN_KEY) || '';
@@ -180,24 +230,34 @@
         }
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'حدث خطأ');
+      if (!res.ok) throw new Error(data.error || 'خطأ في الاتصال');
       return data;
     }
 
-    async function handleLogin(e) {
+    async function quickLogin(code, pin) {
+      document.getElementById('code-input').value = code;
+      document.getElementById('pin-input').value = pin;
+      await performLogin(code, pin);
+    }
+
+    async function handleAuthLogin(e) {
       e.preventDefault();
-      const errEl = document.getElementById('login-error');
+      await performLogin(
+        document.getElementById('code-input').value.trim(),
+        document.getElementById('pin-input').value.trim()
+      );
+    }
+
+    async function performLogin(employee_code, pin_code) {
+      const errEl = document.getElementById('auth-err');
       errEl.classList.add('hidden');
       try {
         const data = await apiFetch('/api/login', {
           method: 'POST',
-          body: JSON.stringify({
-            employee_code: document.getElementById('emp-code').value.trim(),
-            pin_code: document.getElementById('pin-code').value.trim()
-          })
+          body: JSON.stringify({ employee_code, pin_code })
         });
         localStorage.setItem(TOKEN_KEY, data.token);
-        await initApp();
+        await bootSession();
       } catch (err) {
         errEl.textContent = err.message;
         errEl.classList.remove('hidden');
@@ -207,345 +267,89 @@
     async function logout() {
       await apiFetch('/api/logout', { method: 'POST' }).catch(() => {});
       localStorage.removeItem(TOKEN_KEY);
-      location.reload();
+      currentUser = null;
+      document.getElementById('top-bar').classList.add('hidden');
+      document.getElementById('auth-overlay').classList.remove('hidden');
+      loadScreen('/smartops_welcome/code.html');
     }
 
-    async function initApp() {
-      const token = localStorage.getItem(TOKEN_KEY);
-      if (!token) {
-        document.getElementById('login-screen').classList.remove('hidden');
-        document.getElementById('app-shell').classList.add('hidden');
-        return;
-      }
-
-      try {
-        const me = await apiFetch('/api/me');
-        currentUser = me.user;
-
-        document.getElementById('login-screen').classList.add('hidden');
-        document.getElementById('app-shell').classList.remove('hidden');
-        document.getElementById('user-name').textContent = currentUser.full_name;
-        document.getElementById('role-badge').textContent = ROLE_NAMES[currentUser.role] || currentUser.role;
-        document.getElementById('branch-section-label').textContent = `${currentUser.branch_name} • ${currentUser.section}`;
-
-        const tabs = ROLE_TABS[currentUser.role] || ROLE_TABS.staff;
-        activeTab = tabs[0].id;
-        renderNav(tabs);
-        await loadDashboardData();
-      } catch (e) {
-        localStorage.removeItem(TOKEN_KEY);
-        document.getElementById('login-screen').classList.remove('hidden');
-        document.getElementById('app-shell').classList.add('hidden');
-      }
-    }
-
-    function renderNav(tabs) {
-      const nav = document.getElementById('role-nav');
-      nav.innerHTML = tabs.map(t => `
-        <button onclick="switchTab('${t.id}')"
-          class="px-4 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap transition ${activeTab === t.id ? 'nav-pill-active' : 'glass text-slate-300 hover:bg-slate-800/70'}">
-          ${t.label}
+    function renderTabs() {
+      const screens = ROLE_SCREENS[currentUser.role] || ROLE_SCREENS.staff;
+      const nav = document.getElementById('screen-tabs');
+      nav.innerHTML = screens.map(s => `
+        <button onclick="loadScreen('${s.url}')"
+          class="glass-pill ${activeScreenUrl === s.url ? 'active' : 'text-slate-300'} px-3 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap">
+          ${s.title}
         </button>
       `).join('');
     }
 
-    function switchTab(tabId) {
-      activeTab = tabId;
-      renderNav(ROLE_TABS[currentUser.role] || ROLE_TABS.staff);
-      renderActiveScreen();
-    }
-
-    async function loadDashboardData() {
-      const branchSelect = document.getElementById('hq-branch-select');
-      const query = currentUser.role === 'hq_owner' && branchSelect.value ? `?branch_id=${branchSelect.value}` : '';
-      dashData = await apiFetch('/api/dashboard' + query);
-
-      if (currentUser.role === 'hq_owner' && branchSelect.options.length === 0) {
-        branchSelect.classList.remove('hidden');
-        branchSelect.innerHTML = dashData.branches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+    async function bootSession() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        loadScreen('/smartops_welcome/code.html');
+        return;
       }
-      renderActiveScreen();
+      try {
+        const me = await apiFetch('/api/me');
+        currentUser = me.user;
+        document.getElementById('auth-overlay').classList.add('hidden');
+        document.getElementById('top-bar').classList.remove('hidden');
+        document.getElementById('user-badge').textContent = `${currentUser.full_name} • ${currentUser.branch_name}`;
+        document.getElementById('role-label').textContent = ROLE_LABELS[currentUser.role] || currentUser.role;
+
+        const screens = ROLE_SCREENS[currentUser.role] || ROLE_SCREENS.staff;
+        loadScreen(screens[0].url);
+      } catch (e) {
+        localStorage.removeItem(TOKEN_KEY);
+        loadScreen('/smartops_welcome/code.html');
+      }
     }
 
-    async function toggleTask(id) {
+    async function openLiveModal() {
+      document.getElementById('live-modal').classList.remove('hidden');
+      await refreshLiveTasks();
+    }
+
+    function closeLiveModal() {
+      document.getElementById('live-modal').classList.add('hidden');
+    }
+
+    async function refreshLiveTasks() {
+      const data = await apiFetch('/api/dashboard');
+      const list = document.getElementById('live-tasks-list');
+      list.innerHTML = data.tasks.map(t => `
+        <div onclick="toggleLiveTask(${t.id})" class="glass-pill cursor-pointer p-2.5 rounded-xl flex items-center justify-between text-xs">
+          <span class="${t.status === 'done' ? 'line-through text-slate-400' : 'text-white font-bold'}">${t.title}</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full ${t.status === 'done' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+            ${t.status === 'done' ? 'مكتملة' : 'قيد التنفيذ'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    async function toggleLiveTask(id) {
       await apiFetch(`/api/tasks/${id}/toggle`, { method: 'POST' });
-      showToast('تم تحديث حالة المهمة');
-      await loadDashboardData();
+      await refreshLiveTasks();
     }
 
-    async function createTask(e) {
-      e.preventDefault();
-      await apiFetch('/api/tasks', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: document.getElementById('new-task-title').value,
-          section: document.getElementById('new-task-section').value,
-          priority: document.getElementById('new-task-priority').value,
-          due_time: document.getElementById('new-task-time').value
-        })
-      });
-      e.target.reset();
-      showToast('تمت إضافة المهمة بنجاح');
-      await loadDashboardData();
-    }
-
-    async function submitQuickLog(e) {
+    async function saveLiveLog(e) {
       e.preventDefault();
       await apiFetch('/api/logs', {
         method: 'POST',
         body: JSON.stringify({
-          log_type: document.getElementById('log-type').value,
-          category: document.getElementById('log-category').value,
-          description: document.getElementById('log-desc').value,
-          quantity: document.getElementById('log-qty').value,
-          estimated_cost: document.getElementById('log-cost').value
+          log_type: document.getElementById('m-log-type').value,
+          category: currentUser.section,
+          description: document.getElementById('m-log-desc').value,
+          estimated_cost: document.getElementById('m-log-cost').value
         })
       });
       e.target.reset();
-      showToast('تم حفظ السجل في قاعدة البيانات');
-      await loadDashboardData();
+      closeLiveModal();
+      alert('تم حفظ السجل في قاعدة البيانات بنجاح!');
     }
 
-    async function submitHandover(e) {
-      e.preventDefault();
-      await apiFetch('/api/shifts/handover', {
-        method: 'POST',
-        body: JSON.stringify({
-          shift_type: document.getElementById('shift-type').value,
-          cash_float: document.getElementById('shift-cash').value,
-          handover_notes: document.getElementById('shift-notes').value
-        })
-      });
-      e.target.reset();
-      showToast('تم توثيق تسليم الشفت بنجاح');
-      await loadDashboardData();
-    }
-
-    function renderActiveScreen() {
-      const container = document.getElementById('screen-container');
-      const totalTasks = dashData.tasks.length;
-      const doneTasks = dashData.tasks.filter(t => t.status === 'done').length;
-      const compliance = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 100;
-      const totalWasteCost = dashData.logs.filter(l => l.log_type === 'waste').reduce((s, l) => s + (l.estimated_cost || 0), 0);
-
-      // 1. لوحة الإشراف / الإدارة / المالك
-      if (['supervisor_view', 'manager_view', 'hq_view'].includes(activeTab)) {
-        container.innerHTML = `
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            <div class="glass-card rounded-2xl p-4">
-              <p class="text-xs text-slate-400">نسبة الالتزام بالمهام</p>
-              <p class="text-2xl font-black text-emerald-400 mt-1">${compliance}%</p>
-              <p class="text-[11px] text-slate-400 mt-1">${doneTasks} من ${totalTasks} مهمة</p>
-            </div>
-            <div class="glass-card rounded-2xl p-4">
-              <p class="text-xs text-slate-400">تكلفة الهدر المسجلة</p>
-              <p class="text-2xl font-black text-rose-400 mt-1">${totalWasteCost.toFixed(2)} د.أ</p>
-              <p class="text-[11px] text-slate-400 mt-1">إجمالي السجلات</p>
-            </div>
-            <div class="glass-card rounded-2xl p-4">
-              <p class="text-xs text-slate-400">البلاغات والصيانة</p>
-              <p class="text-2xl font-black text-amber-400 mt-1">${dashData.logs.filter(l => l.log_type !== 'waste').length}</p>
-              <p class="text-[11px] text-slate-400 mt-1">سجلات مفتوحة</p>
-            </div>
-            <div class="glass-card rounded-2xl p-4">
-              <p class="text-xs text-slate-400">محاضر تسليم الشفت</p>
-              <p class="text-2xl font-black text-indigo-400 mt-1">${dashData.shifts.length}</p>
-              <p class="text-[11px] text-slate-400 mt-1">شفت موثق</p>
-            </div>
-          </div>
-
-          <div class="glass-card rounded-3xl p-5 space-y-3">
-            <h3 class="text-sm font-extrabold">ملخص مهام التشغيل الحالية</h3>
-            <div class="space-y-2">
-              ${dashData.tasks.map(t => `
-                <div class="glass rounded-2xl p-3.5 flex items-center justify-between gap-3">
-                  <div>
-                    <p class="text-xs font-bold ${t.status === 'done' ? 'line-through text-slate-400' : 'text-white'}">${t.title}</p>
-                    <p class="text-[11px] text-slate-400 mt-0.5">${t.section} • الموعد: ${t.due_time || 'مفتوح'}</p>
-                  </div>
-                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${t.status === 'done' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
-                    ${t.status === 'done' ? 'مكتملة' : 'قيد التنفيذ'}
-                  </span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      // 2. شاشة مهام الشفت اليومية
-      if (activeTab === 'tasks') {
-        const canAdd = ['supervisor', 'branch_manager', 'hq_owner'].includes(currentUser.role);
-        container.innerHTML = `
-          <div class="glass-card rounded-3xl p-5 flex items-center justify-between">
-            <div>
-              <h3 class="text-base font-black">قائمة مهام الشفت اليومية</h3>
-              <p class="text-xs text-slate-400 mt-0.5">نسبة الإنجاز الحالية: ${compliance}% (${doneTasks}/${totalTasks})</p>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center font-black text-sm text-emerald-300">
-              ${compliance}%
-            </div>
-          </div>
-
-          ${canAdd ? `
-            <form onsubmit="createTask(event)" class="glass-card rounded-3xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-              <input id="new-task-title" required placeholder="عنوان المهمة الجديدة..." class="sm:col-span-2 bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs" />
-              <input id="new-task-section" value="${currentUser.section}" placeholder="القسم" class="bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs" />
-              <div class="flex gap-2">
-                <input id="new-task-time" type="time" class="bg-slate-900/80 border border-slate-700 rounded-xl px-2.5 py-2.5 text-xs flex-1" />
-                <select id="new-task-priority" class="bg-slate-900/80 border border-slate-700 rounded-xl px-2 py-2.5 text-xs">
-                  <option value="normal">عادية</option>
-                  <option value="high">عاجلة</option>
-                </select>
-                <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 px-4 rounded-xl text-xs font-extrabold">إضافة</button>
-              </div>
-            </form>
-          ` : ''}
-
-          <div class="space-y-2.5">
-            ${dashData.tasks.map(t => `
-              <div onclick="toggleTask(${t.id})" class="glass-card hover:border-indigo-500/40 cursor-pointer rounded-2xl p-4 flex items-center justify-between gap-3 transition">
-                <div class="flex items-center gap-3">
-                  <div class="w-6 h-6 rounded-lg border flex items-center justify-center text-xs font-black ${t.status === 'done' ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-slate-600'}">
-                    ${t.status === 'done' ? '✓' : ''}
-                  </div>
-                  <div>
-                    <p class="text-sm font-bold ${t.status === 'done' ? 'line-through text-slate-400' : 'text-white'}">${t.title}</p>
-                    <p class="text-[11px] text-slate-400 mt-0.5">${t.section} • الوقت المستهدف: ${t.due_time || 'خلال الشفت'}</p>
-                  </div>
-                </div>
-                ${t.priority === 'high' ? '<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">أولوية قصوى</span>' : ''}
-              </div>
-            `).join('')}
-          </div>
-        `;
-        return;
-      }
-
-      // 3. شاشة التسجيل السريع (الهدر / البلاغات / الصيانة)
-      if (activeTab === 'quick_log') {
-        container.innerHTML = `
-          <form onsubmit="submitQuickLog(event)" class="glass-card rounded-3xl p-5 space-y-4">
-            <h3 class="text-base font-black">تسجيل سريع (هدر / بلاغ تشغيل / صيانة)</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">نوع السجل</label>
-                <select id="log-type" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-bold">
-                  <option value="waste">سجل هدر (Waste Log)</option>
-                  <option value="maintenance">طلب صيانة معدات</option>
-                  <option value="incident">ملاحظة أو بلاغ تشغيلي</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">القسم</label>
-                <input id="log-category" value="${currentUser.section}" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">الكمية / التكلفة التقديرية (د.أ)</label>
-                <div class="flex gap-2">
-                  <input id="log-qty" placeholder="الكمية (مثال: 2 كغم)" class="w-1/2 bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2.5 text-xs" />
-                  <input id="log-cost" type="number" step="0.01" placeholder="التكلفة" class="w-1/2 bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2.5 text-xs" />
-                </div>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">التفاصيل والسبب</label>
-              <textarea id="log-desc" required rows="2" placeholder="اكتب وصفاً واضحاً لما حدث..." class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs"></textarea>
-            </div>
-            <button type="submit" class="bg-gradient-to-r from-indigo-500 to-purple-600 px-6 py-2.5 rounded-xl text-xs font-extrabold">حفظ السجل</button>
-          </form>
-
-          <div class="space-y-2.5">
-            <h4 class="text-xs font-bold text-slate-400">آخر السجلات المسجلة</h4>
-            ${dashData.logs.map(l => `
-              <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${l.log_type === 'waste' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'}">
-                      ${l.log_type === 'waste' ? 'هدر' : l.log_type === 'maintenance' ? 'صيانة' : 'بلاغ'}
-                    </span>
-                    <span class="text-xs font-bold">${l.category}</span>
-                    <span class="text-[11px] text-slate-400">بواسطة: ${l.user_name || ''}</span>
-                  </div>
-                  <p class="text-xs text-slate-200 mt-1.5">${l.description}</p>
-                </div>
-                <div class="text-left text-xs font-bold text-slate-300">
-                  ${l.quantity ? `<div>${l.quantity}</div>` : ''}
-                  ${l.estimated_cost ? `<div class="text-rose-400">${l.estimated_cost} د.أ</div>` : ''}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        `;
-        return;
-      }
-
-      // 4. شاشة تسليم واستلام الشفت
-      if (activeTab === 'handover') {
-        container.innerHTML = `
-          <form onsubmit="submitHandover(event)" class="glass-card rounded-3xl p-5 space-y-4">
-            <h3 class="text-base font-black">محضر تسليم وإنهاء الشفت</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">الوردية</label>
-                <select id="shift-type" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-bold">
-                  <option value="صباحي">الشفت الصباحي</option>
-                  <option value="مسائي">الشفت المسائي</option>
-                  <option value="ليلي">الشفت الليلي / الإغلاق</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">عهدة الصندوق النقدي عند التسليم (د.أ)</label>
-                <input id="shift-cash" type="number" step="0.01" placeholder="0.00" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">ملاحظات التسليم للشفت القادم</label>
-              <textarea id="shift-notes" required rows="3" placeholder="حالة المعدات، النواقص، المهام المرحّلة..." class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs"></textarea>
-            </div>
-            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 px-6 py-2.5 rounded-xl text-xs font-extrabold">اعتماد وتسليم الشفت</button>
-          </form>
-
-          <div class="space-y-2.5">
-            <h4 class="text-xs font-bold text-slate-400">سجل محاضر التسليم السابقة</h4>
-            ${dashData.shifts.map(s => `
-              <div class="glass-card rounded-2xl p-4 space-y-1.5">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-extrabold text-indigo-300">شفت ${s.shift_type} — ${s.user_name || ''}</span>
-                  <span class="text-slate-400">${s.ended_at || s.started_at}</span>
-                </div>
-                <p class="text-xs text-slate-200">${s.handover_notes || 'لا توجد ملاحظات'}</p>
-                <p class="text-[11px] text-emerald-400 font-bold">العهدة المسلمة: ${s.cash_float} د.أ</p>
-              </div>
-            `).join('')}
-          </div>
-        `;
-        return;
-      }
-
-      // 5. شاشة الكتالوج الإرشادي وإجراءات التشغيل (SOPs)
-      if (activeTab === 'sops') {
-        container.innerHTML = `
-          <div class="space-y-3.5">
-            <h3 class="text-base font-black">الكتالوج الإرشادي وإجراءات التشغيل القياسية (SOPs)</h3>
-            ${dashData.sops.map(sop => `
-              <div class="glass-card rounded-3xl p-5 space-y-3">
-                <div class="flex items-center justify-between">
-                  <h4 class="text-sm font-extrabold text-indigo-300">${sop.title}</h4>
-                  <span class="text-[11px] glass px-2.5 py-1 rounded-full text-slate-300">${sop.section}</span>
-                </div>
-                <ol class="list-decimal list-inside space-y-1.5 text-xs text-slate-200">
-                  ${sop.steps.map(st => `<li>${st}</li>`).join('')}
-                </ol>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      }
-    }
-
-    window.addEventListener('DOMContentLoaded', initApp);
+    window.addEventListener('DOMContentLoaded', bootSession);
   </script>
 </body>
 </html>
