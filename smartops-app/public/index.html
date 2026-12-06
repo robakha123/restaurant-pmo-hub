@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SmartOps | Luxury Restaurant Operations</title>
+  <title>SmartOps</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -25,7 +25,7 @@
       background: #07080c;
     }
     .glass-bar {
-      background: rgba(10, 12, 18, 0.85);
+      background: rgba(10, 12, 18, 0.88);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -37,26 +37,27 @@
     }
     .glass-pill:hover { background: rgba(255, 255, 255, 0.14); }
     .glass-pill.active {
-      background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(99, 102, 241, 0.28));
-      border-color: rgba(212, 175, 55, 0.65);
-      color: #fde68a;
+      background: linear-gradient(135deg, rgba(167, 139, 250, 0.28), rgba(99, 102, 241, 0.28));
+      border-color: rgba(167, 139, 250, 0.65);
+      color: #e9d5ff;
     }
   </style>
 </head>
 <body class="flex flex-col h-screen w-screen text-slate-100">
 
-  <header id="top-bar" class="hidden glass-bar z-40 px-3 sm:px-5 py-2.5 flex flex-col gap-2 shrink-0">
+  <!-- شريط تنقل علوي أنيق يظهر فقط بعد تسجيل الدخول -->
+  <header id="top-bar" class="hidden glass-bar z-40 px-3 sm:px-5 py-2 flex flex-col gap-2 shrink-0">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
-        <span id="user-badge" class="text-xs sm:text-sm font-extrabold text-amber-200"></span>
-        <span id="role-label" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-bold"></span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+        <span id="user-badge" class="text-xs font-extrabold text-slate-100"></span>
+        <span id="role-label" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-purple-300 font-bold"></span>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="openLiveModal()" class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-bold text-emerald-300">
+        <button onclick="openLiveModal()" class="glass-pill px-3 py-1 rounded-xl text-[11px] font-bold text-emerald-300">
           + تسجيل حي
         </button>
-        <button onclick="logout()" class="glass-pill hover:border-rose-500/50 px-3 py-1.5 rounded-xl text-[11px] font-bold text-rose-300">
+        <button onclick="logout()" class="glass-pill hover:border-rose-500/50 px-3 py-1 rounded-xl text-[11px] font-bold text-rose-300">
           خروج
         </button>
       </div>
@@ -64,42 +65,16 @@
     <nav id="screen-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></nav>
   </header>
 
+  <!-- عرض شاشة Stitch كاملة بدون أي صناديق تغطي عليها -->
   <div class="relative flex-1 w-full h-full overflow-hidden">
     <iframe id="stitch-frame" src="/stitch-screen/smartops_welcome"></iframe>
-
-    <div id="auth-overlay" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-md glass-bar border border-amber-500/30 rounded-2xl p-3.5 shadow-2xl">
-      <div class="flex items-center justify-between mb-2">
-        <span class="text-[11px] font-extrabold text-amber-300">بوابة الدخول الفعلي (SmartOps Auth)</span>
-        <div class="flex gap-2">
-          <button onclick="loadScreen('/stitch-screen/smartops_welcome')" class="text-[10px] text-slate-300 hover:text-white underline">الترحيب</button>
-          <button onclick="loadScreen('/stitch-screen/smartops_login_activation')" class="text-[10px] text-slate-300 hover:text-white underline">شاشة التفعيل</button>
-        </div>
-      </div>
-
-      <form onsubmit="handleAuthLogin(event)" class="flex gap-2 mb-2">
-        <input id="code-input" type="text" placeholder="EMP101" dir="ltr" required
-          class="w-1/3 bg-black/50 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
-        <input id="pin-input" type="password" placeholder="PIN (1111)" dir="ltr" required
-          class="w-1/3 bg-black/50 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
-        <button type="submit" class="w-1/3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 font-black text-xs py-1.5">
-          دخول
-        </button>
-      </form>
-
-      <div class="grid grid-cols-4 gap-1 text-[10px]">
-        <button type="button" onclick="quickLogin('EMP101','1111')" class="glass-pill py-1 rounded-lg text-center font-bold">موظف</button>
-        <button type="button" onclick="quickLogin('SUP201','2222')" class="glass-pill py-1 rounded-lg text-center font-bold">مشرف</button>
-        <button type="button" onclick="quickLogin('MGR301','3333')" class="glass-pill py-1 rounded-lg text-center font-bold">مدير فرع</button>
-        <button type="button" onclick="quickLogin('HQ999','9999')" class="glass-pill py-1 rounded-lg text-center font-bold">HQ المالك</button>
-      </div>
-      <p id="auth-err" class="hidden text-[11px] text-rose-400 text-center mt-1.5 font-bold"></p>
-    </div>
   </div>
 
+  <!-- نافذة العمليات الحية (مهام / هدر / بلاغات) -->
   <div id="live-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-bar border border-white/15 rounded-3xl w-full max-w-lg p-5 space-y-4 max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-black text-amber-300">العمليات الحية المرتبطة بقاعدة البيانات</h3>
+        <h3 class="text-sm font-black text-purple-300">العمليات الحية (قاعدة البيانات)</h3>
         <button onclick="closeLiveModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2">✕</button>
       </div>
       <div class="space-y-2">
@@ -174,6 +149,72 @@
       if (currentUser) renderTabs();
     }
 
+    // ربط أزرار وحقول شاشات Stitch الأصلية مباشرة بدون أي صناديق خارجية
+    frame.addEventListener('load', () => {
+      try {
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        if (!doc) return;
+
+        // 1. إذا كنا في شاشة الترحيب (smartops_welcome)
+        if (activeScreenUrl.includes('smartops_welcome')) {
+          doc.addEventListener('click', (e) => {
+            const btn = e.target.closest('button, a');
+            if (!btn) return;
+            const txt = (btn.innerText || '').toLowerCase();
+            // تجاهل زر تبديل اللغة AR/EN
+            if (txt.trim() === 'ar' || txt.trim() === 'en') return;
+            e.preventDefault();
+            loadScreen('/stitch-screen/smartops_login_activation');
+          });
+        }
+
+        // 2. إذا كنا في شاشة التفعيل والدخول (smartops_login_activation)
+        if (activeScreenUrl.includes('smartops_login_activation')) {
+          const handleStitchLogin = async (e) => {
+            const btn = e.target.closest('button, a');
+            if (!btn) return;
+            const txt = (btn.innerText || '').toLowerCase();
+            if (txt.includes('back') || txt.includes('رجوع')) {
+              e.preventDefault();
+              loadScreen('/stitch-screen/smartops_welcome');
+              return;
+            }
+            if (txt.includes('sign') || txt.includes('login') || txt.includes('activate') || txt.includes('continue') || txt.includes('دخول') || txt.includes('تفعيل')) {
+              e.preventDefault();
+              const inputs = Array.from(doc.querySelectorAll('input'));
+              const codeVal = (inputs[0]?.value || 'EMP101').trim();
+              const pinVal = (inputs[1]?.value || '1111').trim();
+              await performLogin(codeVal, pinVal);
+            }
+          };
+          doc.addEventListener('click', handleStitchLogin);
+          doc.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const inputs = Array.from(doc.querySelectorAll('input'));
+            await performLogin((inputs[0]?.value || 'EMP101').trim(), (inputs[1]?.value || '1111').trim());
+          });
+        }
+
+        // 3. ربط أزرار التنقل داخل شاشات التشغيل بعد الدخول
+        if (currentUser) {
+          doc.addEventListener('click', (e) => {
+            const btn = e.target.closest('button, a');
+            if (!btn) return;
+            const txt = (btn.innerText || '').toLowerCase();
+            if (txt.includes('handover') || txt.includes('تسليم')) {
+              loadScreen('/stitch-screen/smartops_shift_handover');
+            } else if (txt.includes('quick') || txt.includes('waste') || txt.includes('هدر')) {
+              loadScreen('/stitch-screen/smartops_quick_log');
+            } else if (txt.includes('end shift') || txt.includes('إنهاء')) {
+              loadScreen('/stitch-screen/smartops_end_handover_shift');
+            } else if (txt.includes('sop') || txt.includes('catalog') || txt.includes('دليل')) {
+              loadScreen('/stitch-screen/smartops_role_catalog_guide');
+            }
+          });
+        }
+      } catch (err) {}
+    });
+
     async function apiFetch(url, options = {}) {
       const token = localStorage.getItem(TOKEN_KEY) || '';
       const res = await fetch(url, {
@@ -189,23 +230,7 @@
       return data;
     }
 
-    async function quickLogin(code, pin) {
-      document.getElementById('code-input').value = code;
-      document.getElementById('pin-input').value = pin;
-      await performLogin(code, pin);
-    }
-
-    async function handleAuthLogin(e) {
-      e.preventDefault();
-      await performLogin(
-        document.getElementById('code-input').value.trim(),
-        document.getElementById('pin-input').value.trim()
-      );
-    }
-
     async function performLogin(employee_code, pin_code) {
-      const errEl = document.getElementById('auth-err');
-      errEl.classList.add('hidden');
       try {
         const data = await apiFetch('/api/login', {
           method: 'POST',
@@ -214,8 +239,7 @@
         localStorage.setItem(TOKEN_KEY, data.token);
         await bootSession();
       } catch (err) {
-        errEl.textContent = err.message;
-        errEl.classList.remove('hidden');
+        alert(err.message + '\n(للتجربة: EMP101 / 1111 أو SUP201 / 2222 أو MGR301 / 3333 أو HQ999 / 9999)');
       }
     }
 
@@ -224,7 +248,6 @@
       localStorage.removeItem(TOKEN_KEY);
       currentUser = null;
       document.getElementById('top-bar').classList.add('hidden');
-      document.getElementById('auth-overlay').classList.remove('hidden');
       loadScreen('/stitch-screen/smartops_welcome');
     }
 
@@ -248,7 +271,6 @@
       try {
         const me = await apiFetch('/api/me');
         currentUser = me.user;
-        document.getElementById('auth-overlay').classList.add('hidden');
         document.getElementById('top-bar').classList.remove('hidden');
         document.getElementById('user-badge').textContent = `${currentUser.full_name} • ${currentUser.branch_name}`;
         document.getElementById('role-label').textContent = ROLE_LABELS[currentUser.role] || currentUser.role;
