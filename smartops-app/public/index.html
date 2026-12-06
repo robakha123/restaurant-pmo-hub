@@ -25,19 +25,17 @@
       background: #07080c;
     }
     .glass-bar {
-      background: rgba(10, 12, 18, 0.82);
+      background: rgba(10, 12, 18, 0.85);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
     .glass-pill {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       transition: all 0.2s ease;
     }
-    .glass-pill:hover {
-      background: rgba(255, 255, 255, 0.12);
-    }
+    .glass-pill:hover { background: rgba(255, 255, 255, 0.14); }
     .glass-pill.active {
       background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(99, 102, 241, 0.28));
       border-color: rgba(212, 175, 55, 0.65);
@@ -47,7 +45,6 @@
 </head>
 <body class="flex flex-col h-screen w-screen text-slate-100">
 
-  <!-- شريط التحكم والتنقل بين شاشات Stitch الأصلية (يظهر بعد تسجيل الدخول) -->
   <header id="top-bar" class="hidden glass-bar z-40 px-3 sm:px-5 py-2.5 flex flex-col gap-2 shrink-0">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
@@ -55,32 +52,27 @@
         <span id="user-badge" class="text-xs sm:text-sm font-extrabold text-amber-200"></span>
         <span id="role-label" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-bold"></span>
       </div>
-
       <div class="flex items-center gap-2">
         <button onclick="openLiveModal()" class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-bold text-emerald-300">
-          + تسجيل حي (مهام / هدر / شفت)
+          + تسجيل حي
         </button>
         <button onclick="logout()" class="glass-pill hover:border-rose-500/50 px-3 py-1.5 rounded-xl text-[11px] font-bold text-rose-300">
           خروج
         </button>
       </div>
     </div>
-
-    <!-- شريط شاشات Google Stitch المتاحة لدور المستخدم -->
     <nav id="screen-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></nav>
   </header>
 
-  <!-- إطار عرض شاشات Google Stitch الأصلية بنسبة 100% -->
   <div class="relative flex-1 w-full h-full overflow-hidden">
-    <iframe id="stitch-frame" src="/smartops_welcome/code.html"></iframe>
+    <iframe id="stitch-frame" src="/stitch-screen/smartops_welcome"></iframe>
 
-    <!-- شريط دخول سريع عائم يظهر فقط على شاشة الترحيب والدخول لربط مصادقة Stitch -->
     <div id="auth-overlay" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-md glass-bar border border-amber-500/30 rounded-2xl p-3.5 shadow-2xl">
       <div class="flex items-center justify-between mb-2">
         <span class="text-[11px] font-extrabold text-amber-300">بوابة الدخول الفعلي (SmartOps Auth)</span>
-        <div class="flex gap-1.5">
-          <button onclick="loadScreen('/smartops_welcome/code.html')" class="text-[10px] text-slate-400 hover:text-white underline">الترحيب</button>
-          <button onclick="loadScreen('/smartops_login_activation/code.html')" class="text-[10px] text-slate-400 hover:text-white underline">شاشة التفعيل</button>
+        <div class="flex gap-2">
+          <button onclick="loadScreen('/stitch-screen/smartops_welcome')" class="text-[10px] text-slate-300 hover:text-white underline">الترحيب</button>
+          <button onclick="loadScreen('/stitch-screen/smartops_login_activation')" class="text-[10px] text-slate-300 hover:text-white underline">شاشة التفعيل</button>
         </div>
       </div>
 
@@ -104,21 +96,16 @@
     </div>
   </div>
 
-  <!-- نافذة تفاعلية لحفظ البيانات الفعلية في SQLite أثناء تصفح شاشات Stitch -->
   <div id="live-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-bar border border-white/15 rounded-3xl w-full max-w-lg p-5 space-y-4 max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-black text-amber-300">العمليات الحية المرتبطة بقاعدة البيانات</h3>
         <button onclick="closeLiveModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2">✕</button>
       </div>
-
-      <!-- المهام الحية -->
       <div class="space-y-2">
-        <p class="text-xs font-bold text-slate-300">مهام الشفت الحالية (اضغط لتحديث الحالة):</p>
+        <p class="text-xs font-bold text-slate-300">مهام الشفت الحالية:</p>
         <div id="live-tasks-list" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
       </div>
-
-      <!-- تسجيل هدر أو بلاغ سريع -->
       <form onsubmit="saveLiveLog(event)" class="pt-3 border-t border-white/10 space-y-2.5">
         <p class="text-xs font-bold text-slate-300">إضافة سجل هدر / صيانة / بلاغ:</p>
         <div class="grid grid-cols-2 gap-2">
@@ -127,7 +114,7 @@
             <option value="maintenance">طلب صيانة</option>
             <option value="incident">بلاغ تشغيلي</option>
           </select>
-          <input id="m-log-cost" type="number" step="0.01" placeholder="التكلفة التقديرية (د.أ)" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs" />
+          <input id="m-log-cost" type="number" step="0.01" placeholder="التكلفة (د.أ)" class="bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs" />
         </div>
         <input id="m-log-desc" required placeholder="وصف الهدر أو البلاغ..." class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs" />
         <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold">حفظ في قاعدة البيانات</button>
@@ -140,36 +127,35 @@
     let currentUser = null;
     let activeScreenUrl = '';
 
-    // خريطة شاشات Google Stitch الأصلية معزولة حسب صلاحية كل دور
     const ROLE_SCREENS = {
       staff: [
-        { title: 'مهام الشفت', url: '/smartops_staff_shift_tasks/code.html' },
-        { title: 'تسجيل سريع', url: '/smartops_quick_log/code.html' },
-        { title: 'استلام/تسليم الشفت', url: '/smartops_shift_handover/code.html' },
-        { title: 'إنهاء الشفت', url: '/smartops_end_handover_shift/code.html' },
-        { title: 'دليل المهام', url: '/smartops_role_catalog_guide/code.html' }
+        { title: 'مهام الشفت', url: '/stitch-screen/smartops_staff_shift_tasks' },
+        { title: 'تسجيل سريع', url: '/stitch-screen/smartops_quick_log' },
+        { title: 'تسليم الشفت', url: '/stitch-screen/smartops_shift_handover' },
+        { title: 'إنهاء الشفت', url: '/stitch-screen/smartops_end_handover_shift' },
+        { title: 'دليل المهام', url: '/stitch-screen/smartops_role_catalog_guide' }
       ],
       supervisor: [
-        { title: 'لوحة مشرف القسم', url: '/smartops_section_supervisor/code.html' },
-        { title: 'مهام الشفت', url: '/smartops_staff_shift_tasks/code.html' },
-        { title: 'تسليم الشفت', url: '/smartops_shift_handover/code.html' },
-        { title: 'تسجيل سريع', url: '/smartops_quick_log/code.html' },
-        { title: 'إجراءات SOPs', url: '/smartops_roles_sops/code.html' }
+        { title: 'لوحة مشرف القسم', url: '/stitch-screen/smartops_section_supervisor' },
+        { title: 'مهام الشفت', url: '/stitch-screen/smartops_staff_shift_tasks' },
+        { title: 'تسليم الشفت', url: '/stitch-screen/smartops_shift_handover' },
+        { title: 'تسجيل سريع', url: '/stitch-screen/smartops_quick_log' },
+        { title: 'إجراءات SOPs', url: '/stitch-screen/smartops_roles_sops' }
       ],
       branch_manager: [
-        { title: 'لوحة مدير الفرع', url: '/smartops_branch_manager/code.html' },
-        { title: 'جدولة الفريق', url: '/smartops_team_shifts/code.html' },
-        { title: 'سجلات العمليات', url: '/smartops_operations_logs/code.html' },
-        { title: 'الأدوار و SOPs', url: '/smartops_roles_sops/code.html' },
-        { title: 'دليل الكتالوج', url: '/smartops_role_catalog_guide/code.html' }
+        { title: 'لوحة مدير الفرع', url: '/stitch-screen/smartops_branch_manager' },
+        { title: 'جدولة الفريق', url: '/stitch-screen/smartops_team_shifts' },
+        { title: 'سجلات العمليات', url: '/stitch-screen/smartops_operations_logs' },
+        { title: 'الأدوار و SOPs', url: '/stitch-screen/smartops_roles_sops' },
+        { title: 'دليل الكتالوج', url: '/stitch-screen/smartops_role_catalog_guide' }
       ],
       hq_owner: [
-        { title: 'لوحة المالك (HQ)', url: '/smartops_hq_owner_view/code.html' },
-        { title: 'لوحة مدير الفرع', url: '/smartops_branch_manager/code.html' },
-        { title: 'سجلات العمليات', url: '/smartops_operations_logs/code.html' },
-        { title: 'جدولة الشفتات', url: '/smartops_team_shifts/code.html' },
-        { title: 'الأدوار و SOPs', url: '/smartops_roles_sops/code.html' },
-        { title: 'الباقات والفوترة', url: '/smartops_plans_billing/code.html' }
+        { title: 'لوحة المالك (HQ)', url: '/stitch-screen/smartops_hq_owner_view' },
+        { title: 'لوحة مدير الفرع', url: '/stitch-screen/smartops_branch_manager' },
+        { title: 'سجلات العمليات', url: '/stitch-screen/smartops_operations_logs' },
+        { title: 'جدولة الشفتات', url: '/stitch-screen/smartops_team_shifts' },
+        { title: 'الأدوار و SOPs', url: '/stitch-screen/smartops_roles_sops' },
+        { title: 'الباقات والفوترة', url: '/stitch-screen/smartops_plans_billing' }
       ]
     };
 
@@ -187,37 +173,6 @@
       frame.src = url;
       if (currentUser) renderTabs();
     }
-
-    // ربط أزرار شاشات Stitch الداخلية للتنقل السلس بين الشاشات
-    frame.addEventListener('load', () => {
-      try {
-        const doc = frame.contentDocument || frame.contentWindow.document;
-        if (!doc) return;
-
-        doc.addEventListener('click', (e) => {
-          const clickable = e.target.closest('button, a');
-          if (!clickable) return;
-          const txt = (clickable.innerText || '').toLowerCase();
-
-          if (!currentUser) {
-            if (txt.includes('start') || txt.includes('get started') || txt.includes('login') || txt.includes('ابدأ') || txt.includes('دخول')) {
-              loadScreen('/smartops_login_activation/code.html');
-            }
-            return;
-          }
-
-          if (txt.includes('handover') || txt.includes('تسليم')) {
-            loadScreen('/smartops_shift_handover/code.html');
-          } else if (txt.includes('quick') || txt.includes('log') || txt.includes('هدر') || txt.includes('بلاغ')) {
-            loadScreen('/smartops_quick_log/code.html');
-          } else if (txt.includes('end shift') || txt.includes('إنهاء')) {
-            loadScreen('/smartops_end_handover_shift/code.html');
-          } else if (txt.includes('sop') || txt.includes('guide') || txt.includes('دليل')) {
-            loadScreen('/smartops_role_catalog_guide/code.html');
-          }
-        });
-      } catch (err) {}
-    });
 
     async function apiFetch(url, options = {}) {
       const token = localStorage.getItem(TOKEN_KEY) || '';
@@ -270,7 +225,7 @@
       currentUser = null;
       document.getElementById('top-bar').classList.add('hidden');
       document.getElementById('auth-overlay').classList.remove('hidden');
-      loadScreen('/smartops_welcome/code.html');
+      loadScreen('/stitch-screen/smartops_welcome');
     }
 
     function renderTabs() {
@@ -287,7 +242,7 @@
     async function bootSession() {
       const token = localStorage.getItem(TOKEN_KEY);
       if (!token) {
-        loadScreen('/smartops_welcome/code.html');
+        loadScreen('/stitch-screen/smartops_welcome');
         return;
       }
       try {
@@ -302,7 +257,7 @@
         loadScreen(screens[0].url);
       } catch (e) {
         localStorage.removeItem(TOKEN_KEY);
-        loadScreen('/smartops_welcome/code.html');
+        loadScreen('/stitch-screen/smartops_welcome');
       }
     }
 
