@@ -2531,237 +2531,105 @@
     };
   </script>
 <script>
+<!-- Quick Read & Menu Consulting (Inside Simulator Only) -->
+<div id="mp-sim-consult-box" class="surface-card rounded-3xl p-5 mt-5" dir="rtl" style="background:linear-gradient(145deg,#2b0b0e 0%,#170608 100%);color:#f9fafb;border:1px solid rgba(255,255,255,.14);">
+  <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4" style="border-bottom:1px solid rgba(255,255,255,.12);">
+    <div>
+      <h3 class="text-base font-extrabold text-white m-0">قراءة سريعة واستشارات المنيو</h3>
+      <p class="text-xs text-gray-300 mt-1 mb-0">متابعة الأدوار التشغيلية وطلب استشارة مباشرة لفريق العمل</p>
+    </div>
+    <span class="text-xs font-bold px-3 py-1 rounded-full" style="background:rgba(251,191,36,.15);color:#fde68a;border:1px solid rgba(251,191,36,.35);">المحاكي</span>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <div class="lg:col-span-6 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="p-3 rounded-2xl" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);">
+          <span class="block text-xs font-bold mb-1" style="color:#fca5a5;">دور المدير</span>
+          <span class="block text-xs sm:text-sm font-bold text-white leading-relaxed">مراقبة الهوامش والتكلفة والربحية</span>
+        </div>
+        <div class="p-3 rounded-2xl" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);">
+          <span class="block text-xs font-bold mb-1" style="color:#fca5a5;">دور الموظف / الشيف</span>
+          <span class="block text-xs sm:text-sm font-bold text-white leading-relaxed">الالتزام بالمعايير والوصفات والأوزان</span>
+        </div>
+      </div>
+      <div class="p-3 rounded-2xl text-xs leading-relaxed" style="background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.3);color:#fef3c7;">
+        <strong>توصية تشغيلية:</strong> راجع الأصناف الأعلى تكلفة والأقل هامشاً، وثبّت أوزان الحصص بدقة قبل أي تعديل سعري.
+      </div>
+    </div>
+
+    <div class="lg:col-span-6 p-4 rounded-2xl" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);">
+      <h4 class="text-sm font-extrabold text-white m-0 mb-1">احجز جلسة استشارية</h4>
+      <p class="text-xs text-gray-300 mb-3 leading-relaxed">سيتم تجهيز طلبك وإرساله عبر البريد إلى <strong class="text-white">apexnorth.hq@gmail.com</strong> مع حفظ نسخة على جهازك.</p>
+      <div class="space-y-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="mpSimName" type="text" placeholder="الاسم واسم المطعم" class="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm text-white outline-none" style="background:#1c0709;border:1px solid rgba(255,255,255,.18);" />
+          <input id="mpSimPhone" type="text" placeholder="رقم الهاتف أو واتساب" class="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm text-white outline-none" style="background:#1c0709;border:1px solid rgba(255,255,255,.18);" />
+        </div>
+        <input id="mpSimTopic" type="text" placeholder="موضوع الاستشارة (هندسة المنيو، تقليل الهدر، التسعير)" class="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm text-white outline-none" style="background:#1c0709;border:1px solid rgba(255,255,255,.18);" />
+        <button id="mpSimSendBtn" type="button" onclick="mpSubmitSimConsult()" class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold text-white cursor-pointer" style="background:#dc2626;border:none;">حجز استشارة وإرسال للبريد</button>
+      </div>
+      <div id="mpSimStatus" class="hidden mt-2.5 p-2.5 rounded-xl text-xs leading-relaxed"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-[11px] text-gray-400">
+        <span>البريد: apexnorth.hq@gmail.com</span>
+        <span id="mpSimCount">الطلبات المسجلة: 0</span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
-  if (window.__MP_SIM_FINAL_V8__) return;
-  window.__MP_SIM_FINAL_V8__ = true;
+  var KEY = "mp_sim_consult_v1";
+  var EMAIL = "apexnorth.hq@gmail.com";
 
-  var CONSULT_EMAIL = "apexnorth.hq@gmail.com";
-  var STORAGE_KEY = "mp_consult_requests_v8";
-
-  function loadRequests() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    } catch (e) {
-      return [];
-    }
+  function getList() {
+    try { return JSON.parse(localStorage.getItem(KEY) || "[]"); }
+    catch (e) { return []; }
   }
 
-  function saveRequest(item) {
-    var list = loadRequests();
-    list.unshift(item);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    } catch (e) {}
-    return list;
+  function refreshCount() {
+    var el = document.getElementById("mpSimCount");
+    if (el) el.textContent = "الطلبات المسجلة: " + getList().length;
   }
 
-  function isVisible(el) {
-    if (!el) return false;
-    var r = el.getBoundingClientRect();
-    var st = window.getComputedStyle(el);
-    return r.width > 0 && r.height > 0 && st.display !== "none" && st.visibility !== "hidden";
-  }
+  window.mpSubmitSimConsult = function () {
+    var nameEl = document.getElementById("mpSimName");
+    var phoneEl = document.getElementById("mpSimPhone");
+    var topicEl = document.getElementById("mpSimTopic");
+    var statusEl = document.getElementById("mpSimStatus");
 
-  function isOnSimulatorScreen() {
-    // نبحث عن عناصر أو حقول أو أزرار تخص المحاكي نفسها (وليس مجرد شريط التبويب السفلي)
-    var inputs = document.querySelectorAll("input, select, textarea");
-    for (var i = 0; i < inputs.length; i++) {
-      var inp = inputs[i];
-      if (!isVisible(inp)) continue;
-      if (inp.closest && inp.closest(".mp-board-wrap")) continue;
-      var ph = (inp.getAttribute("placeholder") || "") + " " + (inp.getAttribute("aria-label") || "");
-      var lbl = (inp.parentElement && inp.parentElement.innerText) || "";
-      if (/محاك|تكلفة|سعر|هامش|كمية|وحدة|حصة|simulator/i.test(ph + " " + lbl)) {
-        return true;
-      }
-    }
+    var name = (nameEl && nameEl.value || "").trim();
+    var phone = (phoneEl && phoneEl.value || "").trim();
+    var topic = (topicEl && topicEl.value || "").trim();
 
-    var headings = document.querySelectorAll("h1, h2, h3, h4, h5");
-    for (var j = 0; j < headings.length; j++) {
-      var h = headings[j];
-      if (!isVisible(h)) continue;
-      if (h.closest && h.closest(".mp-board-wrap")) continue;
-      var ht = (h.innerText || h.textContent || "").trim();
-      if (ht.indexOf("المحاكي") !== -1 && ht.length <= 60) {
-        return true;
-      }
-    }
+    if (!statusEl) return;
+    statusEl.classList.remove("hidden");
 
-    return false;
-  }
-
-  function ensureStyles() {
-    if (document.getElementById("mp-sim-board-css-v8")) return;
-    var style = document.createElement("style");
-    style.id = "mp-sim-board-css-v8";
-    style.textContent = [
-      ".mp-board-wrap{width:100%;max-width:1120px;margin:18px auto 96px;padding:0 12px;box-sizing:border-box;direction:rtl;font-family:inherit;}",
-      ".mp-board-panel{background:linear-gradient(145deg,#2b0b0e 0%,#170608 100%);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:16px;color:#f9fafb;box-shadow:0 14px 32px rgba(0,0,0,.28);box-sizing:border-box;}",
-      ".mp-board-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1);}",
-      ".mp-board-heading{margin:0;font-size:16px;font-weight:800;color:#ffffff;}",
-      ".mp-board-sub{margin:3px 0 0;font-size:12px;color:#d1d5db;}",
-      ".mp-board-tag{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(251,191,36,.14);color:#fde68a;border:1px solid rgba(251,191,36,.32);white-space:nowrap;}",
-      ".mp-board-grid{display:grid;grid-template-columns:1fr;gap:14px;}",
-      ".mp-roles-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px;}",
-      ".mp-role-box{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px;}",
-      ".mp-role-label{display:block;font-size:11px;color:#fca5a5;margin-bottom:4px;font-weight:700;}",
-      ".mp-role-val{display:block;font-size:13px;font-weight:700;color:#ffffff;line-height:1.45;}",
-      ".mp-tip-box{background:rgba(251,191,36,.11);border:1px solid rgba(251,191,36,.28);border-radius:14px;padding:12px;font-size:12.5px;line-height:1.6;color:#fef3c7;}",
-      ".mp-form-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;}",
-      ".mp-form-title{margin:0 0 4px;font-size:14px;font-weight:800;color:#ffffff;}",
-      ".mp-form-desc{margin:0 0 12px;font-size:12px;color:#d1d5db;line-height:1.55;}",
-      ".mp-fields{display:grid;grid-template-columns:1fr;gap:9px;}",
-      ".mp-input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.18);background:#1c0709;color:#ffffff;font-size:13px;outline:none;}",
-      ".mp-input::placeholder{color:#9ca3af;}",
-      ".mp-input:focus{border-color:#f87171;}",
-      ".mp-submit{width:100%;margin-top:4px;padding:11px 14px;border:none;border-radius:12px;background:#dc2626;color:#ffffff;font-size:13px;font-weight:800;cursor:pointer;}",
-      ".mp-submit:hover{background:#b91c1c;}",
-      ".mp-status{display:none;margin-top:10px;padding:10px 12px;border-radius:11px;font-size:12px;line-height:1.55;}",
-      ".mp-meta{margin-top:10px;font-size:11px;color:#9ca3af;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;}",
-      "@media (min-width:768px){",
-        ".mp-board-wrap{padding:0 18px;}",
-        ".mp-board-panel{padding:20px;}",
-        ".mp-roles-grid{grid-template-columns:1fr 1fr;}",
-      "}",
-      "@media (min-width:1024px){",
-        ".mp-board-grid{grid-template-columns:1.05fr 0.95fr;align-items:start;gap:16px;}",
-        ".mp-fields-two{display:grid;grid-template-columns:1fr 1fr;gap:9px;}",
-      "}"
-    ].join("");
-    document.head.appendChild(style);
-  }
-
-  function buildBoard() {
-    var count = loadRequests().length;
-    var wrap = document.createElement("div");
-    wrap.className = "mp-board-wrap";
-    wrap.innerHTML = [
-      '<section class="mp-board-panel" aria-label="قراءة سريعة واستشارات المنيو">',
-        '<div class="mp-board-top">',
-          '<div>',
-            '<h2 class="mp-board-heading">قراءة سريعة واستشارات المنيو — المحاكي</h2>',
-            '<p class="mp-board-sub">متابعة الأدوار التشغيلية وطلب استشارة مباشرة لفريق العمل</p>',
-          '</div>',
-          '<span class="mp-board-tag">المحاكي • متجاوب</span>',
-        '</div>',
-        '<div class="mp-board-grid">',
-          '<div>',
-            '<div class="mp-roles-grid">',
-              '<div class="mp-role-box">',
-                '<span class="mp-role-label">دور المدير</span>',
-                '<span class="mp-role-val">مراقبة الهوامش والتكلفة والربحية</span>',
-              '</div>',
-              '<div class="mp-role-box">',
-                '<span class="mp-role-label">دور الموظف / الشيف</span>',
-                '<span class="mp-role-val">الالتزام بالمعايير والوصفات والأوزان</span>',
-              '</div>',
-            '</div>',
-            '<div class="mp-tip-box">',
-              '<strong>توصية تشغيلية:</strong> راجع الأصناف الأعلى تكلفة والأقل هامشاً، وثبّت أوزان الحصص بدقة قبل أي تعديل سعري.',
-            '</div>',
-          '</div>',
-          '<div class="mp-form-box">',
-            '<h3 class="mp-form-title">احجز جلسة استشارية</h3>',
-            '<p class="mp-form-desc">سيتم تجهيز طلبك وإرساله عبر البريد إلى <strong>' + CONSULT_EMAIL + '</strong> مع حفظ نسخة على جهازك.</p>',
-            '<div class="mp-fields">',
-              '<div class="mp-fields-two">',
-                '<input id="mpReqName" class="mp-input" type="text" placeholder="الاسم واسم المطعم" />',
-                '<input id="mpReqPhone" class="mp-input" type="text" placeholder="رقم الهاتف أو واتساب" />',
-              '</div>',
-              '<input id="mpReqNote" class="mp-input" type="text" placeholder="موضوع الاستشارة (مثال: هندسة المنيو، تقليل الهدر، التسعير)" />',
-              '<button id="mpReqSubmit" class="mp-submit" type="button">حجز استشارة وإرسال للبريد</button>',
-            '</div>',
-            '<div id="mpReqStatus" class="mp-status"></div>',
-            '<div class="mp-meta">',
-              '<span>البريد المستقبل: ' + CONSULT_EMAIL + '</span>',
-              '<span id="mpReqCounter">الطلبات المسجلة محلياً: ' + count + '</span>',
-            '</div>',
-          '</div>',
-        '</div>',
-      '</section>'
-    ].join("");
-
-    var btn = wrap.querySelector("#mpReqSubmit");
-    if (btn) {
-      btn.onclick = function () {
-        var nameVal = (wrap.querySelector("#mpReqName").value || "").trim();
-        var phoneVal = (wrap.querySelector("#mpReqPhone").value || "").trim();
-        var noteVal = (wrap.querySelector("#mpReqNote").value || "").trim();
-        var statusEl = wrap.querySelector("#mpReqStatus");
-        var counterEl = wrap.querySelector("#mpReqCounter");
-
-        if (!nameVal || !phoneVal) {
-          statusEl.style.display = "block";
-          statusEl.style.background = "rgba(239,68,68,.16)";
-          statusEl.style.border = "1px solid rgba(239,68,68,.42)";
-          statusEl.style.color = "#fecaca";
-          statusEl.textContent = "يرجى إدخال الاسم/المطعم ورقم الهاتف أو واتساب قبل الإرسال.";
-          return;
-        }
-
-        var list = saveRequest({
-          name: nameVal,
-          phone: phoneVal,
-          note: noteVal,
-          createdAt: new Date().toISOString()
-        });
-
-        var subject = encodeURIComponent("طلب حجز استشارة منيو - " + nameVal);
-        var body = encodeURIComponent(
-          "الاسم والمطعم: " + nameVal + "\n" +
-          "رقم الهاتف / واتساب: " + phoneVal + "\n" +
-          "موضوع الاستشارة: " + (noteVal || "غير محدد")
-        );
-
-        statusEl.style.display = "block";
-        statusEl.style.background = "rgba(16,185,129,.16)";
-        statusEl.style.border = "1px solid rgba(16,185,129,.42)";
-        statusEl.style.color = "#a7f3d0";
-        statusEl.textContent = "تم حفظ الطلب وتجهيز الرسالة إلى " + CONSULT_EMAIL + ".";
-        if (counterEl) {
-          counterEl.textContent = "الطلبات المسجلة محلياً: " + list.length;
-        }
-
-        window.location.href = "mailto:" + CONSULT_EMAIL + "?subject=" + subject + "&body=" + body;
-      };
-    }
-
-    return wrap;
-  }
-
-  function sync() {
-    ensureStyles();
-    var onSim = isOnSimulatorScreen();
-    var board = document.querySelector(".mp-board-wrap");
-
-    if (!onSim) {
-      if (board) board.style.display = "none";
+    if (!name || !phone) {
+      statusEl.style.background = "rgba(239,68,68,.16)";
+      statusEl.style.border = "1px solid rgba(239,68,68,.42)";
+      statusEl.style.color = "#fecaca";
+      statusEl.textContent = "يرجى إدخال الاسم/المطعم ورقم الهاتف أو واتساب قبل الإرسال.";
       return;
     }
 
-    if (!board) {
-      var host =
-        document.querySelector("main") ||
-        document.querySelector("#root") ||
-        document.querySelector("#app") ||
-        document.body;
-      if (host) {
-        board = buildBoard();
-        host.appendChild(board);
-      }
-    }
+    var list = getList();
+    list.unshift({ name: name, phone: phone, topic: topic, date: new Date().toISOString() });
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+    refreshCount();
 
-    if (board) {
-      board.style.display = "block";
-    }
-  }
+    statusEl.style.background = "rgba(16,185,129,.16)";
+    statusEl.style.border = "1px solid rgba(16,185,129,.42)";
+    statusEl.style.color = "#a7f3d0";
+    statusEl.textContent = "تم حفظ الطلب وتجهيز الرسالة إلى " + EMAIL + ".";
 
-  sync();
-  setInterval(sync, 400);
-  document.addEventListener("click", function () {
-    setTimeout(sync, 80);
-  }, true);
+    var sub = encodeURIComponent("طلب استشارة منيو - " + name);
+    var body = encodeURIComponent("الاسم والمطعم: " + name + "\nالهاتف / واتساب: " + phone + "\nالموضوع: " + (topic || "غير محدد"));
+    window.location.href = "mailto:" + EMAIL + "?subject=" + sub + "&body=" + body;
+  };
+
+  refreshCount();
 })();
 </script>
 </script>
