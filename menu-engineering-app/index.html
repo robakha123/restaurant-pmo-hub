@@ -2530,101 +2530,13 @@
       renderAll();
     };
   </script>
-  <script>
-(function () {
-  if (window.__MP_EXEC_BOARD_INSTALLED__) return;
-  window.__MP_EXEC_BOARD_INSTALLED__ = true;
-
-  function renderBoard() {
-    if (document.querySelector(".mp-exec-board")) return;
-
-    var host =
-      document.querySelector("main") ||
-      document.querySelector("#root") ||
-      document.querySelector("#app") ||
-      document.body;
-    if (!host) return;
-
-    var style = document.createElement("style");
-    style.id = "mp-exec-board-style";
-    style.textContent =
-      ".mp-exec-board{margin:14px auto;max-width:520px;padding:14px;border-radius:16px;background:#fff;border:1px solid #e5e7eb;color:#111827;font-family:inherit;box-shadow:0 6px 20px rgba(0,0,0,.06)}" +
-      ".mp-exec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}" +
-      ".mp-exec-title{margin:0;font-size:15px;font-weight:700;color:#7f1d1d}" +
-      ".mp-exec-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fef2f2;color:#991b1b}" +
-      ".mp-exec-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}" +
-      ".mp-exec-card{padding:10px;border-radius:12px;background:#f9fafb;border:1px solid #f3f4f6}" +
-      ".mp-exec-card span{display:block;font-size:11px;color:#6b7280}" +
-      ".mp-exec-card strong{display:block;font-size:14px;margin-top:2px;color:#111827}" +
-      ".mp-exec-box{padding:10px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;line-height:1.5;color:#78350f}" +
-      ".mp-exec-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}" +
-      ".mp-exec-btn{border:none;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer}" +
-      ".mp-exec-btn.main{background:#7f1d1d;color:#fff}";
-    document.head.appendChild(style);
-
-    var board = document.createElement("section");
-    board.className = "mp-exec-board";
-    board.innerHTML =
-      '<div class="mp-exec-head">' +
-        '<h3 class="mp-exec-title">قراءة سريعة واستشارات المنيو</h3>' +
-        '<span class="mp-exec-badge">نشط</span>' +
-      "</div>" +
-      '<div class="mp-exec-grid">' +
-        '<div class="mp-exec-card"><span>دور المدير</span><strong>مراقبة الهوامش والتكلفة</strong></div>' +
-        '<div class="mp-exec-card"><span>دور الموظف / الشيف</span><strong>الالتزام بالمعايير والوصفات</strong></div>' +
-      "</div>" +
-      '<div class="mp-exec-box">' +
-        "<strong>توصية تشغيلية:</strong> راجع الأصناف الأعلى تكلفة وذات الهوامش الأقل، ووحّد أوزان الحصص قبل تعديل الأسعار." +
-      "</div>" +
-      '<div class="mp-exec-actions">' +
-        '<button type="button" class="mp-exec-btn main" id="mpCopySummaryBtn">نسخ ملخص الاستشارة</button>' +
-      "</div>";
-
-    host.appendChild(board);
-
-    var copyBtn = document.getElementById("mpCopySummaryBtn");
-    if (copyBtn) {
-      copyBtn.onclick = function () {
-        var txt =
-          "قراءة سريعة واستشارات المنيو:\n" +
-          "- المدير: مراقبة الهوامش والتكلفة\n" +
-          "- الموظف/الشيف: الالتزام بالمعايير والوصفات\n" +
-          "- التوصية: راجع الأصناف الأعلى تكلفة وذات الهوامش الأقل، ووحّد أوزان الحصص قبل تعديل الأسعار.";
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).catch(function () {});
-        }
-        copyBtn.textContent = "تم النسخ ✓";
-        setTimeout(function () {
-          copyBtn.textContent = "نسخ ملخص الاستشارة";
-        }, 1800);
-      };
-    }
-  }
-
-  function boot() {
-    renderBoard();
-    var obs = new MutationObserver(function () {
-      if (!document.querySelector(".mp-exec-board")) {
-        renderBoard();
-      }
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
-})();
-</script>
 <script>
 (function () {
-  if (window.__MP_EXEC_BOARD_V3__) return;
-  window.__MP_EXEC_BOARD_V3__ = true;
+  if (window.__MP_EXEC_BOARD_V4__) return;
+  window.__MP_EXEC_BOARD_V4__ = true;
 
   var CONSULT_EMAIL = "apexnorth.hq@gmail.com";
-  var STORAGE_KEY = "mp_consult_requests_v3";
+  var STORAGE_KEY = "mp_consult_requests_v4";
 
   function loadRequests() {
     try {
@@ -2643,37 +2555,57 @@
     return list;
   }
 
+  function isVisible(el) {
+    if (!el) return false;
+    var r = el.getBoundingClientRect();
+    var st = window.getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && st.display !== "none" && st.visibility !== "hidden";
+  }
+
   function isSimulatorActive() {
-    var candidates = document.querySelectorAll(
-      "button, a, [role='tab'], [data-tab], [data-page], [data-view], .tab, .nav-item"
-    );
-    for (var i = 0; i < candidates.length; i++) {
-      var el = candidates[i];
+    var pageText = (document.body && document.body.innerText) || "";
+
+    // إذا كانت شاشة المحاكي الظاهرة تحتوي عناصر محاكاة واضحة ولا تعتمد على بطاقة المؤشر الرئيسية فقط
+    var tabs = document.querySelectorAll("button, a, [role='tab'], div, span");
+    var simTabSelected = false;
+
+    for (var i = 0; i < tabs.length; i++) {
+      var el = tabs[i];
+      if (!isVisible(el)) continue;
       var txt = (el.textContent || "").trim();
-      if (txt.indexOf("المحاكي") !== -1) {
+      if (txt === "المحاكي" || (txt.indexOf("المحاكي") !== -1 && txt.length <= 25)) {
         var cls = (el.className || "") + "";
+        var parentCls = (el.parentElement && el.parentElement.className) ? (el.parentElement.className + "") : "";
         var ariaSelected = el.getAttribute("aria-selected");
         var dataActive = el.getAttribute("data-active");
         if (
           ariaSelected === "true" ||
           dataActive === "true" ||
-          /active|selected|current|bg-\[#|bg-red|bg-maroon|bg-amber|text-white|border-b-2/i.test(cls)
+          /active|selected|current|bg-\[#|bg-red|bg-maroon|bg-amber|text-white|border-b/i.test(cls) ||
+          /active|selected|current|bg-\[#|bg-red|bg-maroon|bg-amber|text-white|border-b/i.test(parentCls)
         ) {
-          return true;
+          simTabSelected = true;
+          break;
         }
       }
     }
 
-    var headings = document.querySelectorAll("h1, h2, h3, h4, [data-testid]");
+    if (!simTabSelected) {
+      return false;
+    }
+
+    // تأكيد إضافي أننا في شاشة المحاكي وليس في شاشة المؤشرات الرئيسية
+    var headings = document.querySelectorAll("h1, h2, h3, h4");
     for (var j = 0; j < headings.length; j++) {
       var h = headings[j];
-      var rect = h.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0 && (h.textContent || "").indexOf("المحاكي") !== -1) {
+      if (!isVisible(h)) continue;
+      var hTxt = (h.textContent || "").trim();
+      if (hTxt.indexOf("المحاكي") !== -1) {
         return true;
       }
     }
 
-    return false;
+    return pageText.indexOf("المحاكي") !== -1;
   }
 
   function ensureStyles() {
@@ -2815,17 +2747,23 @@
     return wrap;
   }
 
+  function removeAllBoards() {
+    var all = document.querySelectorAll(".mp-board-wrap, .mp-exec-board");
+    for (var i = 0; i < all.length; i++) {
+      all[i].remove();
+    }
+  }
+
   function syncSimulatorBoard() {
     ensureStyles();
-    var existing = document.querySelector(".mp-board-wrap");
     var active = isSimulatorActive();
 
     if (!active) {
-      if (existing) existing.remove();
+      removeAllBoards();
       return;
     }
 
-    if (!existing) {
+    if (!document.querySelector(".mp-board-wrap")) {
       var host =
         document.querySelector("main") ||
         document.querySelector("#root") ||
@@ -2839,8 +2777,9 @@
 
   syncSimulatorBoard();
   document.addEventListener("click", function () {
-    setTimeout(syncSimulatorBoard, 60);
+    setTimeout(syncSimulatorBoard, 80);
   });
+  setInterval(syncSimulatorBoard, 500);
   new MutationObserver(function () {
     syncSimulatorBoard();
   }).observe(document.documentElement, {
