@@ -262,6 +262,9 @@
     <!-- ========================================================= -->
     <!-- VIEW 1: DASHBOARD (لوحة المؤشرات)                          -->
     <!-- ========================================================= -->
+   <!-- ========================================================= -->
+    <!-- VIEW 1: DASHBOARD (لوحة المؤشرات)                          -->
+    <!-- ========================================================= -->
     <section id="view-dashboard" class="view-section space-y-5">
 
       <!-- Scope Selector Bar (Restaurant vs Group — Pro & Enterprise) -->
@@ -275,7 +278,7 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-      <!-- Hero KPI Squares Card (Replaced Circular Gauge) -->
+        <!-- Hero KPI Squares Card -->
         <div class="lg:col-span-5 hero-dial-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 relative overflow-hidden">
           <div class="w-full flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-white/90" id="dial-mode-label">وضع الصالة (Dine-in)</span>
@@ -287,72 +290,64 @@
           <!-- Primary Metric Highlight + 4 KPI Squares Side by Side -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
             <!-- Primary Featured Square -->
-            <div class="sm:col-span-2 bg-white text-[#18181B] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm">
-              <div>
+            <div class="sm:col-span-2 bg-white text-[#18181B] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div class="min-w-0">
                 <p id="dial-main-title" class="text-xs font-bold text-[#52525B]">متوسط تكلفة الطعام</p>
                 <p id="dial-main-value" class="text-3xl font-black tabular-nums tracking-tight text-[#8E110B] mt-1">0.0%</p>
               </div>
-              <span id="dial-target-badge" class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-[#8E110B]/10 text-[#8E110B] whitespace-nowrap">
+              <span id="dial-target-badge" class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-[#8E110B]/10 text-[#8E110B] shrink-0">
                 المستهدف ≤ 32%
               </span>
             </div>
 
             <!-- Square 1: الإيرادات -->
-            <div class="bg-white/95 text-[#18181B] rounded-2xl p-3.5 border border-white/40 flex flex-col justify-between min-h-[92px]">
+            <div class="bg-white/95 text-[#18181B] rounded-2xl p-3.5 border border-white/40 flex flex-col justify-between min-h-[92px] min-w-0">
               <span class="text-[11px] font-bold text-[#52525B]">الإيرادات</span>
-              <span id="hero-total-revenue" class="text-lg font-black tabular-nums text-[#18181B] mt-1">0.00</span>
+              <span id="hero-total-revenue" class="text-lg font-black tabular-nums text-[#18181B] mt-1 break-words">0.00</span>
             </div>
 
             <!-- Square 2: صافي الربح -->
-            <div class="bg-white/95 text-[#18181B] rounded-2xl p-3.5 border border-white/40 flex flex-col justify-between min-h-[92px]">
+            <div class="bg-white/95 text-[#18181B] rounded-2xl p-3.5 border border-white/40 flex flex-col justify-between min-h-[92px] min-w-0">
               <span class="text-[11px] font-bold text-[#52525B]">صافي الربح</span>
-              <span id="hero-total-profit" class="text-lg font-black tabular-nums text-[#8E110B] mt-1">0.00</span>
+              <span id="hero-total-profit" class="text-lg font-black tabular-nums text-[#8E110B] mt-1 break-words">0.00</span>
             </div>
 
             <!-- Square 3: متوسط الهامش -->
-            <div class="bg-white/95 text-[#18181B] rounded-2xl p-3.5 border border-white/40 flex flex-col justify-between min-h-[92px]">
+            <div class="bg-white/95 text-[#18181B] rounded-2xl p-3.5 border border-white/40 flex flex-col justify-between min-h-[92px] min-w-0">
               <span class="text-[11px] font-bold text-[#52525B]">متوسط الهامش</span>
-              <span id="hero-avg-cm" class="text-lg font-black tabular-nums text-[#18181B] mt-1">0.00</span>
+              <span id="hero-avg-cm" class="text-lg font-black tabular-nums text-[#18181B] mt-1 break-words">0.00</span>
             </div>
 
             <!-- Square 4: مؤشر الأداء -->
-            <div class="bg-[#4A0404]/75 text-white rounded-2xl p-3.5 border border-white/20 flex flex-col justify-between min-h-[92px]">
+            <div class="bg-[#4A0404]/75 text-white rounded-2xl p-3.5 border border-white/20 flex flex-col justify-between min-h-[92px] min-w-0">
               <span class="text-[11px] font-bold text-white/85">مؤشر الأداء</span>
               <span class="text-base font-black mt-1">لوحة مباشرة</span>
             </div>
           </div>
         </div>
 
-       
-            <div>
-              <p class="text-[11px] text-white/80">متوسط الهامش</p>
-              <p id="hero-avg-cm" class="text-base sm:text-lg font-black tabular-nums mt-0.5">0.00</p>
-            </div>
-          </div>
-        </div>
-
         <!-- Right Column: Margin Erosion Radar + 4 Quadrant Cards -->
-        <div class="lg:col-span-7 space-y-5">
+        <div class="lg:col-span-7 space-y-5 min-w-0">
 
           <!-- Margin Erosion Radar -->
           <div class="surface-card rounded-3xl p-5">
-            <div class="flex items-center justify-between mb-3.5">
-              <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-2xl bg-[#4A0404] text-white flex items-center justify-center">
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-[#4A0404] text-white flex items-center justify-center shrink-0">
                   <i data-lucide="radar" class="w-5 h-5"></i>
                 </div>
-                <div>
+                <div class="min-w-0">
                   <h2 class="text-base font-extrabold text-[#18181B]">رادار تآكل الهامش</h2>
                   <p class="text-xs text-[#52525B]">أصناف تجاوزت نسبة التكلفة المستهدفة (32%)</p>
                 </div>
               </div>
-              <span id="erosion-count-badge" class="px-3 py-1 rounded-full bg-[#F7F7F8] border border-[#E5E7EB] text-[#8E110B] text-xs font-extrabold tabular-nums">0 تنبيهات</span>
+              <span id="erosion-count-badge" class="px-3 py-1 rounded-full bg-[#F7F7F8] border border-[#E5E7EB] text-[#8E110B] text-xs font-extrabold tabular-nums shrink-0">0 تنبيهات</span>
             </div>
             <div id="erosion-alerts-list" class="space-y-2.5 max-h-48 overflow-y-auto pl-1"></div>
           </div>
 
           <!-- 4 Quadrant Summary Cards -->
-          <div class="grid grid-cols-2 gap-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div onclick="switchView('matrix')" class="surface-card rounded-3xl p-4 cursor-pointer hover:border-[#8E110B] transition">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-extrabold bg-[#8E110B] text-white px-2.5 py-0.5 rounded-full">النجوم ★</span>
