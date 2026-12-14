@@ -1035,31 +1035,6 @@
           <button onclick="switchPlan('enterprise'); closeModal('modal-plans');" class="w-full py-2.5 rounded-2xl text-xs font-extrabold bg-[#18181B] hover:bg-black text-white transition">تفعيل باقة المؤسسات</button>
         </div>
       </div>
-      <!-- قسم التواصل / طلب الباقات عبر FormSubmit -->
-      <div class="border-t border-[#E5E7EB] pt-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h4 class="text-sm font-black text-[#18181B]">تواصل مباشر أو طلب تخصيص باقة للشركات</h4>
-            <p class="text-[11px] text-[#52525B]">يتم إرسال الطلب مباشرة إلى بريد الإدارة (apexnorth.hq@gmail.com)</p>
-          </div>
-          <span id="formsubmit-status" class="text-[11px] font-bold text-[#8E110B]"></span>
-        </div>
-
-        <form id="plans-contact-form" action="https://formsubmit.co/ajax/apexnorth.hq@gmail.com" method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input type="hidden" name="_subject" value="طلب اشتراك / استفسار منيو برو (Menu Pro)">
-          <input type="hidden" name="_captcha" value="false">
-
-          <input type="text" name="restaurant_name" placeholder="اسم المطعم أو الشركة" required class="clean-input rounded-xl px-3 py-2 text-xs">
-          <input type="email" name="email" placeholder="البريد الإلكتروني" required class="clean-input rounded-xl px-3 py-2 text-xs">
-          <input type="text" name="phone_or_notes" placeholder="رقم الهاتف أو الباقة المطلوبة" required class="clean-input rounded-xl px-3 py-2 text-xs">
-
-          <div class="sm:col-span-3 flex justify-end">
-            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#18181B] hover:bg-black text-white transition">
-              إرسال الطلب عبر FormSubmit
-            </button>
-          </div>
-        </form>
-      </div>
     </div>
   </div>
 
@@ -2803,6 +2778,94 @@ if (document.getElementById('hero-avg-foodcost')) {
     updateCounter();
   }
 })();
+    window.mpSendSimulatorConsultation = async function () {
+  var nameInput = document.getElementById("mpConsultRestaurantName");
+  var phoneInput = document.getElementById("mpConsultContactPhone");
+  var noteInput = document.getElementById("mpConsultShortNote");
+  var feedback = document.getElementById("mpConsultFeedback");
+  var badge = document.getElementById("mpConsultSavedBadge");
+  var submitBtn = document.getElementById("mpConsultSubmitBtn");
+
+  var restaurantName = ((nameInput && nameInput.value) || "").trim();
+  var phone = ((phoneInput && phoneInput.value) || "").trim();
+  var note = ((noteInput && noteInput.value) || "").trim();
+
+  if (!feedback) return;
+  feedback.classList.remove("hidden");
+
+  if (!restaurantName || !phone) {
+    feedback.style.background = "#FEF2F2";
+    feedback.style.border = "1px solid #FECACA";
+    feedback.style.color = "#991B1B";
+    feedback.textContent = "يرجى إدخال الاسم واسم المطعم ورقم الهاتف أو واتساب قبل الإرسال.";
+    return;
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "جاري الإرسال...";
+  }
+
+  var formData = new FormData();
+  formData.append("_subject", "طلب جلسة استشارية جديد - Apex North");
+  formData.append("_captcha", "false");
+  formData.append("الاسم واسم المطعم", restaurantName);
+  formData.append("رقم الهاتف أو واتساب", phone);
+  formData.append("ملاحظة مختصرة", note || "لا توجد ملاحظة");
+
+  var emailSent = false;
+  try {
+    var res = await fetch("https://formsubmit.co/ajax/apexnorth.hq@gmail.com", {
+      method: "POST",
+      body: formData,
+      headers: { "Accept": "application/json" }
+    });
+    emailSent = res.ok;
+  } catch (e) {
+    emailSent = false;
+  }
+
+  var savedList = [];
+  try {
+    savedList = JSON.parse(localStorage.getItem("menupro_simulator_consultations_v2") || "[]");
+    if (!Array.isArray(savedList)) savedList = [];
+  } catch (e) {
+    savedList = [];
+  }
+
+  savedList.push({
+    restaurantName: restaurantName,
+    phone: phone,
+    note: note,
+    emailSent: emailSent,
+    createdAt: new Date().toISOString()
+  });
+  localStorage.setItem("menupro_simulator_consultations_v2", JSON.stringify(savedList));
+
+  if (badge) {
+    badge.textContent = "الطلبات المحفوظة: " + savedList.length;
+  }
+
+  if (emailSent) {
+    feedback.style.background = "#ECFDF5";
+    feedback.style.border = "1px solid #A7F3D0";
+    feedback.style.color = "#065F46";
+    feedback.textContent = "تم إرسال طلب الاستشارة إلى apexnorth.hq@gmail.com وحفظ نسخة محلية بنجاح.";
+    if (nameInput) nameInput.value = "";
+    if (phoneInput) phoneInput.value = "";
+    if (noteInput) noteInput.value = "";
+  } else {
+    feedback.style.background = "#FFFBEB";
+    feedback.style.border = "1px solid #FDE68A";
+    feedback.style.color = "#92400E";
+    feedback.textContent = "تم حفظ الطلب محلياً، لكن تعذر تأكيد الإرسال عبر البريد حالياً.";
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "حجز استشارة وإرسال عبر البريد";
+  }
+};
 </script>
 
 </body>
