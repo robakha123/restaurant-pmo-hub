@@ -7,7 +7,9 @@
   var cachedInsights = null;
 
   function isAr() {
-    return typeof lang === "undefined" ? true : lang === "ar";
+    if (typeof lang !== "undefined") return lang === "ar";
+    var htmlLang = (document.documentElement.getAttribute("lang") || "").toLowerCase();
+    return htmlLang ? htmlLang.startsWith("ar") : true;
   }
 
   function t(arText, enText) {
@@ -23,13 +25,14 @@
   function getBrandContact() {
     var brand = (window.APP_CONFIG && window.APP_CONFIG.brand) || {};
     return {
-      name: brand.name ? (isAr() ? brand.name.ar : brand.name.en) || brand.name : t("منيو برو", "Menu Pro"),
+      name: brand.name
+        ? (isAr() ? brand.name.ar : brand.name.en) || brand.name
+        : t("منيو برو", "Menu Pro"),
       whatsapp: (brand.whatsapp || "").replace(/[^\d]/g, ""),
       email: brand.email || ""
     };
   }
 
-  // استخراج أرقام الأطباق بأمان سواء من R أو st.dishes
   function extractDishesData() {
     var list = [];
     if (Array.isArray(window.R) && window.R.length) {
@@ -39,12 +42,12 @@
         var profit = item.profit != null ? Number(item.profit) : price - cost;
         var marginPct = price > 0 ? ((price - cost) / price) * 100 : 0;
         var costPct = price > 0 ? (cost / price) * 100 : 0;
-        var stDish = (typeof st !== "undefined" && Array.isArray(st.dishes)) ? st.dishes[idx] : null;
+        var stDish = typeof st !== "undefined" && Array.isArray(st.dishes) ? st.dishes[idx] : null;
         var groupName = item.group || (stDish && stDish.group) || "__default__";
         if (groupName === "__default__") groupName = t("عام", "General");
 
         return {
-          name: item.name || (stDish && stDish.name) || (t("طبق ", "Dish ") + (idx + 1)),
+          name: item.name || (stDish && stDish.name) || t("طبق ", "Dish ") + (idx + 1),
           group: groupName,
           price: price,
           cost: cost,
@@ -63,7 +66,7 @@
         var groupName = d.group && d.group !== "__default__" ? d.group : t("عام", "General");
 
         return {
-          name: d.name || (t("طبق ", "Dish ") + (idx + 1)),
+          name: d.name || t("طبق ", "Dish ") + (idx + 1),
           group: groupName,
           price: price,
           cost: cost,
@@ -76,11 +79,12 @@
     return list;
   }
 
-  // حساب المؤشرات والتوصيات مرة واحدة فقط عند تغيّر البيانات (منع الحساب المتكرر تحت الضغط)
   function computeInsights(dishes) {
-    var sig = JSON.stringify(dishes.map(function (d) {
-      return [d.name, d.group, d.price, d.cost];
-    }));
+    var sig = JSON.stringify(
+      dishes.map(function (d) {
+        return [d.name, d.group, d.price, d.cost];
+      })
+    );
     if (sig === lastComputeSig && cachedInsights) {
       return cachedInsights;
     }
@@ -123,11 +127,11 @@
 
     if (count === 0) {
       healthStatus = {
-        label: t("بانتظار إدخال الأطباق", "Awaiting Dishes"),
+        label: t("جاهز للعرض والمراجعة", "Ready for Review"),
         tone: "neutral",
         plainNote: t(
-          "أضف أطباقك وسعر البيع والتكلفة لتظهر لك قراءة واضحة وسريعة للربحية.",
-          "Add dishes with selling price and cost to get a clear profitability overview."
+          "لوحة واضحة للمدير والموظف لمتابعة التكاليف والربحية وطلب الاستشارات بسهولة.",
+          "Clear overview for managers and staff to track costs, profitability, and request advisory."
         )
       };
     } else if (avgCostPct > 38) {
@@ -147,11 +151,24 @@
         adviceList.push({
           title: t("أطباق تستنزف التكلفة (35% فأكثر)", "High-Cost Dishes (35%+)"),
           detail: t(
-            "يوجد " + highCostItems.length + " طبق/أطباق تكلفتها مرتفعة مقارنة بسعر البيع، مثل: " +
-              highCostItems.slice(0, 3).map(function (x) { return x.name + " (" + x.costPct.toFixed(1) + "%)"; }).join("، ") +
+            "يوجد " +
+              highCostItems.length +
+              " طبق/أطباق تكلفتها مرتفعة مقارنة بسعر البيع، مثل: " +
+              highCostItems
+                .slice(0, 3)
+                .map(function (x) {
+                  return x.name + " (" + x.costPct.toFixed(1) + "%)";
+                })
+                .join("، ") +
               ". راجع وزن الحصة أو سعر المورد أو ارفع السعر تدريجياً.",
-            highCostItems.length + " dish(es) have high cost ratio, e.g.: " +
-              highCostItems.slice(0, 3).map(function (x) { return x.name + " (" + x.costPct.toFixed(1) + "%)"; }).join(", ") +
+            highCostItems.length +
+              " dish(es) have high cost ratio, e.g.: " +
+              highCostItems
+                .slice(0, 3)
+                .map(function (x) {
+                  return x.name + " (" + x.costPct.toFixed(1) + "%)";
+                })
+                .join(", ") +
               ". Check portion weight, supplier rate, or gradual price adjustment."
           )
         });
@@ -160,9 +177,19 @@
         adviceList.push({
           title: t("أعلى طبق مساهمة في الربح", "Top Profit Contributor"),
           detail: t(
-            "«" + topProfitItem.name + "» يحقق أعلى هامش ربح نقدي (" + topProfitItem.profit.toFixed(2) + " " + getCurrency() +
+            "«" +
+              topProfitItem.name +
+              "» يحقق أعلى هامش ربح نقدي (" +
+              topProfitItem.profit.toFixed(2) +
+              " " +
+              getCurrency() +
               "). اجعله بارزاً في المنيو ودرب فريق الصالة على ترشيحه للزبائن.",
-            "“" + topProfitItem.name + "” delivers the highest cash margin (" + topProfitItem.profit.toFixed(2) + " " + getCurrency() +
+            "“" +
+              topProfitItem.name +
+              "” delivers the highest cash margin (" +
+              topProfitItem.profit.toFixed(2) +
+              " " +
+              getCurrency() +
               "). Highlight it on the menu and train staff to recommend it."
           )
         });
@@ -171,8 +198,16 @@
         adviceList.push({
           title: t("طبق بحاجة لمراجعة تسعير أو وصفة", "Item to Review Pricing/Recipe"),
           detail: t(
-            "«" + lowestMarginItem.name + "» يملك أقل هامش ربح نسبي (" + lowestMarginItem.marginPct.toFixed(1) + "%). تأكد من مطابقة الوصفة الفعلية في المطبخ للمعيار المعتمد.",
-            "“" + lowestMarginItem.name + "” has the lowest margin percentage (" + lowestMarginItem.marginPct.toFixed(1) + "%). Verify actual kitchen prep matches standard specs."
+            "«" +
+              lowestMarginItem.name +
+              "» يملك أقل هامش ربح نسبي (" +
+              lowestMarginItem.marginPct.toFixed(1) +
+              "%). تأكد من مطابقة الوصفة الفعلية في المطبخ للمعيار المعتمد.",
+            "“" +
+              lowestMarginItem.name +
+              "” has the lowest margin percentage (" +
+              lowestMarginItem.marginPct.toFixed(1) +
+              "%). Verify actual kitchen prep matches standard specs."
           )
         });
       }
@@ -182,6 +217,13 @@
         detail: t(
           "المدير يتابع نسب التكلفة والربح لاتخاذ قرار التسعير، والموظف/الشيف يلتزم بمعايير التكلفة والحصص لكل طبق بوضوح.",
           "Managers track cost and margin to price smartly, while staff/chefs follow clear cost and portion standards."
+        )
+      });
+      adviceList.push({
+        title: t("استشارات تحسين الأداء والمنيو", "Menu & Performance Advisory"),
+        detail: t(
+          "يمكنك طلب استشارة مباشرة لترتيب قائمة الأصناف، ضبط نسب الهدر والتكلفة، أو تجهيز تقارير التشغيل للمطعم.",
+          "Request a direct consultation to organize menu items, control waste and cost ratios, or prepare operational reports."
         )
       });
     }
@@ -204,26 +246,26 @@
     var style = document.createElement("style");
     style.id = "menupro-advisor-styles";
     style.textContent = [
-      ".mp-exec-board{margin:14px 0;padding:16px;border-radius:14px;border:1px solid rgba(120,120,140,.22);background:rgba(255,255,255,.03)}",
+      ".mp-exec-board{margin:16px auto;max-width:1100px;padding:16px;border-radius:14px;border:1px solid rgba(120,120,140,.25);background:rgba(255,255,255,.92);color:#111827;box-sizing:border-box}",
       ".mp-board-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}",
       ".mp-board-title{margin:0;font-size:1.05rem;font-weight:700}",
       ".mp-badge{padding:4px 10px;border-radius:999px;font-size:.8rem;font-weight:600}",
       ".mp-badge.ok{background:rgba(22,163,74,.15);color:#15803d}",
       ".mp-badge.warn{background:rgba(217,119,6,.16);color:#b45309}",
-      ".mp-badge.neutral{background:rgba(100,116,139,.16);color:#475569}",
+      ".mp-badge.neutral{background:rgba(100,116,139,.16);color:#334155}",
       ".mp-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}",
-      ".mp-kpi{padding:12px;border-radius:10px;border:1px solid rgba(120,120,140,.18);background:rgba(120,120,140,.05)}",
+      ".mp-kpi{padding:12px;border-radius:10px;border:1px solid rgba(120,120,140,.2);background:rgba(120,120,140,.06)}",
       ".mp-kpi-lbl{display:block;font-size:.78rem;opacity:.8;margin-bottom:4px}",
       ".mp-kpi-val{display:block;font-size:1.15rem;font-weight:700}",
       ".mp-kpi-sub{display:block;font-size:.74rem;opacity:.75;margin-top:3px}",
-      ".mp-consult-box{margin-top:14px;padding:14px;border-radius:12px;border:1px dashed rgba(120,120,140,.35)}",
-      ".mp-adv-item{padding:10px 12px;border-radius:8px;background:rgba(120,120,140,.06);margin-bottom:8px}",
+      ".mp-consult-box{margin-top:14px;padding:14px;border-radius:12px;border:1px dashed rgba(120,120,140,.4);background:rgba(120,120,140,.03)}",
+      ".mp-adv-item{padding:10px 12px;border-radius:8px;background:rgba(120,120,140,.07);margin-bottom:8px}",
       ".mp-adv-item strong{display:block;font-size:.9rem;margin-bottom:3px}",
-      ".mp-adv-item p{margin:0;font-size:.84rem;opacity:.9;line-height:1.45}",
+      ".mp-adv-item p{margin:0;font-size:.84rem;opacity:.92;line-height:1.45}",
       ".mp-cta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}",
-      ".mp-btn{cursor:pointer;border:none;border-radius:8px;padding:8px 14px;font-weight:600;font-size:.85rem}",
+      ".mp-btn{cursor:pointer;border:none;border-radius:8px;padding:8px 14px;font-weight:600;font-size:.85rem;display:inline-flex;align-items:center;gap:6px}",
       ".mp-btn.primary{background:#7f1d1d;color:#fff}",
-      ".mp-btn.ghost{background:transparent;border:1px solid rgba(120,120,140,.35);color:inherit}"
+      ".mp-btn.ghost{background:#fff;border:1px solid rgba(120,120,140,.4);color:#111827}"
     ].join("\n");
     document.head.appendChild(style);
   }
@@ -247,15 +289,21 @@
     return lines.join("\n");
   }
 
-  function renderBoardAndConsultation() {
+  function resolveHostContainer() {
     var app = document.getElementById("app");
-    if (!app) return;
+    if (app) {
+      var step = typeof st !== "undefined" && st && st.step ? st.step : "";
+      if (step && step !== "result" && step !== "choice") return null;
+      return app.querySelector(".card") || app;
+    }
+    return document.querySelector("main") || document.querySelector(".container") || document.body;
+  }
 
-    var step = (typeof st !== "undefined" && st && st.step) || "";
-    if (step !== "result" && step !== "choice") return;
+  function renderBoardAndConsultation() {
+    var host = resolveHostContainer();
+    if (!host) return;
 
-    var targetContainer = app.querySelector(".card") || app;
-    var existing = app.querySelector(".mp-exec-board");
+    var existing = document.querySelector(".mp-exec-board");
     if (existing) existing.remove();
 
     injectStylesOnce();
@@ -307,7 +355,10 @@
       {
         lbl: t("متوسط هامش الربح", "Avg. Profit Margin"),
         val: ins.avgMarginPct.toFixed(1) + "%",
-        sub: t("صافي الربح التقديري: " + ins.totalProfit.toFixed(2) + " " + cur, "Est. profit: " + ins.totalProfit.toFixed(2) + " " + cur)
+        sub: t(
+          "صافي الربح التقديري: " + ins.totalProfit.toFixed(2) + " " + cur,
+          "Est. profit: " + ins.totalProfit.toFixed(2) + " " + cur
+        )
       },
       {
         lbl: t("أطباق تحتاج مراجعة", "Items Needing Review"),
@@ -320,13 +371,18 @@
       var box = document.createElement("div");
       box.className = "mp-kpi";
       box.innerHTML =
-        "<span class='mp-kpi-lbl'>" + c.lbl + "</span>" +
-        "<span class='mp-kpi-val'>" + c.val + "</span>" +
-        "<span class='mp-kpi-sub'>" + c.sub + "</span>";
+        "<span class='mp-kpi-lbl'>" +
+        c.lbl +
+        "</span>" +
+        "<span class='mp-kpi-val'>" +
+        c.val +
+        "</span>" +
+        "<span class='mp-kpi-sub'>" +
+        c.sub +
+        "</span>";
       grid.appendChild(box);
     });
 
-    // قسم الاستشارات: توصيات ذكية + طلب استشارة مع إرفاق الملخص
     var consult = document.createElement("div");
     consult.className = "mp-consult-box";
 
@@ -368,7 +424,9 @@
       waBtn.style.textDecoration = "none";
       waBtn.target = "_blank";
       waBtn.rel = "noopener noreferrer";
-      var msgText = t("مرحباً، أرغب بطلب استشارة حول تحليل المنيو:\n\n", "Hello, I would like a menu consultation:\n\n") + summaryText;
+      var msgText =
+        t("مرحباً، أرغب بطلب استشارة حول تحليل المنيو:\n\n", "Hello, I would like a menu consultation:\n\n") +
+        summaryText;
       waBtn.href = "https://wa.me/" + contact.whatsapp + "?text=" + encodeURIComponent(msgText);
       waBtn.textContent = t("طلب استشارة عبر واتساب", "Request Consultation (WhatsApp)");
       ctaRow.appendChild(waBtn);
@@ -399,11 +457,13 @@
     consult.appendChild(ctaRow);
     board.append(head, plainDesc, grid, consult);
 
-    var tableWrap = targetContainer.querySelector(".tbl");
+    var tableWrap = host.querySelector(".tbl");
     if (tableWrap) {
-      targetContainer.insertBefore(board, tableWrap);
+      host.insertBefore(board, tableWrap);
+    } else if (host === document.body) {
+      host.insertBefore(board, host.firstChild);
     } else {
-      targetContainer.appendChild(board);
+      host.appendChild(board);
     }
   }
 
@@ -412,11 +472,25 @@
     debounceTimer = setTimeout(renderBoardAndConsultation, DEBOUNCE_MS);
   }
 
-  var appEl = document.getElementById("app");
-  if (appEl) {
-    var obs = new MutationObserver(scheduleUpdate);
-    obs.observe(appEl, { childList: true, subtree: true });
+  var targetRoot = document.getElementById("app") || document.body;
+  if (targetRoot) {
+    var obs = new MutationObserver(function (mutations) {
+      for (var i = 0; i < mutations.length; i++) {
+        var added = mutations[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          if (added[j].nodeType === 1 && added[j].classList && added[j].classList.contains("mp-exec-board")) {
+            return;
+          }
+        }
+      }
+      scheduleUpdate();
+    });
+    obs.observe(targetRoot, { childList: true, subtree: true });
   }
 
-  setTimeout(scheduleUpdate, 150);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", scheduleUpdate);
+  } else {
+    scheduleUpdate();
+  }
 })();
