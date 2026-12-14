@@ -275,45 +275,55 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-        <!-- Hero Circular Gauge Card -->
-        <div class="lg:col-span-5 hero-dial-card rounded-3xl p-6 flex flex-col items-center justify-center relative overflow-hidden">
-          <div class="w-full flex items-center justify-between mb-2">
+      <!-- Hero KPI Squares Card (Replaced Circular Gauge) -->
+        <div class="lg:col-span-5 hero-dial-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 relative overflow-hidden">
+          <div class="w-full flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-white/90" id="dial-mode-label">وضع الصالة (Dine-in)</span>
-            <button onclick="toggleDialMetric()" class="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1 rounded-full font-bold transition border border-white/25">
+            <button type="button" onclick="toggleDialMetric()" class="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1 rounded-full font-bold transition border border-white/25">
               تبديل المؤشر
             </button>
           </div>
 
-          <!-- SVG Circular Gauge -->
-          <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center my-1">
-            <svg viewBox="0 0 280 280" class="w-full h-full drop-shadow-xl">
-              <circle cx="140" cy="140" r="124" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
-              <g id="dial-outer-ticks"></g>
-              <circle cx="140" cy="140" r="95" fill="none" stroke="#FFFFFF" stroke-width="15" opacity="0.98" />
-              <g id="dial-inner-ticks"></g>
-              <circle id="dial-black-arc" cx="140" cy="140" r="109" fill="none" stroke="#18181B" stroke-width="13" stroke-linecap="round"
-                stroke-dasharray="684.87" stroke-dashoffset="480" transform="rotate(-90 140 140)"
-                style="transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);" />
-              <circle cx="140" cy="140" r="75" fill="rgba(74, 4, 4, 0.62)" />
-            </svg>
+          <!-- Primary Metric Highlight + 4 KPI Squares Side by Side -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+            <!-- Primary Featured Square -->
+            <div class="sm:col-span-2 bg-white text-[#18181B] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm">
+              <div>
+                <p id="dial-main-title" class="text-xs font-bold text-[#52525B]">متوسط تكلفة الطعام</p>
+                <p id="dial-main-value" class="text-3xl font-black tabular-nums tracking-tight text-[#8E110B] mt-1">0.0%</p>
+              </div>
+              <span id="dial-target-badge" class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-[#8E110B]/10 text-[#8E110B] whitespace-nowrap">
+                المستهدف ≤ 32%
+              </span>
+            </div>
 
-            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-              <span id="dial-main-value" class="text-4xl font-black tabular-nums tracking-tight text-white">0.0%</span>
-              <span id="dial-main-title" class="text-xs font-bold text-white/95 mt-1">متوسط تكلفة الطعام</span>
-              <span id="dial-target-badge" class="mt-2 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-white text-[#8E110B]">المستهدف ≤ 32%</span>
+            <!-- Square 1: الإيرادات -->
+            <div class="bg-white/95 text-[#18181B] rounded-2xl p-3.5 border border-white/40 flex flex-col justify-between min-h-[92px]">
+              <span class="text-[11px] font-bold text-[#52525B]">الإيرادات</span>
+              <span id="hero-total-revenue" class="text-lg font-black tabular-nums text-[#18181B] mt-1">0.00</span>
+            </div>
+
+            <!-- Square 2: صافي الربح -->
+            <div class="bg-white/95 text-[#18181B] rounded-2xl p-3.5 border border-white/40 flex flex-col justify-between min-h-[92px]">
+              <span class="text-[11px] font-bold text-[#52525B]">صافي الربح</span>
+              <span id="hero-total-profit" class="text-lg font-black tabular-nums text-[#8E110B] mt-1">0.00</span>
+            </div>
+
+            <!-- Square 3: متوسط الهامش -->
+            <div class="bg-white/95 text-[#18181B] rounded-2xl p-3.5 border border-white/40 flex flex-col justify-between min-h-[92px]">
+              <span class="text-[11px] font-bold text-[#52525B]">متوسط الهامش</span>
+              <span id="hero-avg-cm" class="text-lg font-black tabular-nums text-[#18181B] mt-1">0.00</span>
+            </div>
+
+            <!-- Square 4: مؤشر الأداء -->
+            <div class="bg-[#4A0404]/75 text-white rounded-2xl p-3.5 border border-white/20 flex flex-col justify-between min-h-[92px]">
+              <span class="text-[11px] font-bold text-white/85">مؤشر الأداء</span>
+              <span class="text-base font-black mt-1">لوحة مباشرة</span>
             </div>
           </div>
+        </div>
 
-          <!-- KPI Strip inside Hero Card -->
-          <div class="w-full grid grid-cols-3 gap-2 pt-4 mt-2 border-t border-white/20 text-center">
-            <div>
-              <p class="text-[11px] text-white/80">الإيرادات</p>
-              <p id="hero-total-revenue" class="text-base sm:text-lg font-black tabular-nums mt-0.5">0.00</p>
-            </div>
-            <div class="border-x border-white/20">
-              <p class="text-[11px] text-white/80">صافي الربح</p>
-              <p id="hero-total-profit" class="text-base sm:text-lg font-black tabular-nums mt-0.5">0.00</p>
-            </div>
+       
             <div>
               <p class="text-[11px] text-white/80">متوسط الهامش</p>
               <p id="hero-avg-cm" class="text-base sm:text-lg font-black tabular-nums mt-0.5">0.00</p>
