@@ -2620,11 +2620,11 @@
 </script>
 <script>
 (function () {
-  if (window.__MP_EXEC_BOARD_V2__) return;
-  window.__MP_EXEC_BOARD_V2__ = true;
+  if (window.__MP_EXEC_BOARD_V3__) return;
+  window.__MP_EXEC_BOARD_V3__ = true;
 
   var CONSULT_EMAIL = "apexnorth.hq@gmail.com";
-  var STORAGE_KEY = "mp_consult_requests_v2";
+  var STORAGE_KEY = "mp_consult_requests_v3";
 
   function loadRequests() {
     try {
@@ -2641,6 +2641,39 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
     } catch (e) {}
     return list;
+  }
+
+  function isSimulatorActive() {
+    var candidates = document.querySelectorAll(
+      "button, a, [role='tab'], [data-tab], [data-page], [data-view], .tab, .nav-item"
+    );
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      var txt = (el.textContent || "").trim();
+      if (txt.indexOf("المحاكي") !== -1) {
+        var cls = (el.className || "") + "";
+        var ariaSelected = el.getAttribute("aria-selected");
+        var dataActive = el.getAttribute("data-active");
+        if (
+          ariaSelected === "true" ||
+          dataActive === "true" ||
+          /active|selected|current|bg-\[#|bg-red|bg-maroon|bg-amber|text-white|border-b-2/i.test(cls)
+        ) {
+          return true;
+        }
+      }
+    }
+
+    var headings = document.querySelectorAll("h1, h2, h3, h4, [data-testid]");
+    for (var j = 0; j < headings.length; j++) {
+      var h = headings[j];
+      var rect = h.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0 && (h.textContent || "").indexOf("المحاكي") !== -1) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   function ensureStyles() {
@@ -2684,28 +2717,18 @@
     document.head.appendChild(style);
   }
 
-  function injectResponsiveBoard() {
-    ensureStyles();
-    if (document.querySelector(".mp-board-wrap")) return;
-
-    var host =
-      document.querySelector("main") ||
-      document.querySelector("#root") ||
-      document.querySelector("#app") ||
-      document.body;
-    if (!host) return;
-
+  function buildBoardElement() {
     var count = loadRequests().length;
     var wrap = document.createElement("div");
     wrap.className = "mp-board-wrap";
     wrap.innerHTML = [
-      '<section class="mp-board-panel" aria-label="قراءة سريعة وحجز استشارة">',
+      '<section class="mp-board-panel" aria-label="قراءة سريعة واستشارات المنيو">',
         '<div class="mp-board-top">',
           '<div>',
-            '<h2 class="mp-board-heading">قراءة سريعة واستشارات المنيو</h2>',
+            '<h2 class="mp-board-heading">قراءة سريعة واستشارات المنيو — المحاكي</h2>',
             '<p class="mp-board-sub">متابعة الأدوار التشغيلية وطلب استشارة مباشرة لفريق العمل</p>',
           '</div>',
-          '<span class="mp-board-tag">متجاوب: هاتف • تابلت • كمبيوتر</span>',
+          '<span class="mp-board-tag">المحاكي • متجاوب</span>',
         '</div>',
         '<div class="mp-board-grid">',
           '<div>',
@@ -2743,8 +2766,6 @@
         '</div>',
       '</section>'
     ].join("");
-
-    host.appendChild(wrap);
 
     var btn = wrap.querySelector("#mpReqSubmit");
     if (btn) {
@@ -2790,14 +2811,44 @@
         window.location.href = "mailto:" + CONSULT_EMAIL + "?subject=" + subject + "&body=" + body;
       };
     }
+
+    return wrap;
   }
 
-  injectResponsiveBoard();
-  new MutationObserver(injectResponsiveBoard).observe(document.documentElement, {
+  function syncSimulatorBoard() {
+    ensureStyles();
+    var existing = document.querySelector(".mp-board-wrap");
+    var active = isSimulatorActive();
+
+    if (!active) {
+      if (existing) existing.remove();
+      return;
+    }
+
+    if (!existing) {
+      var host =
+        document.querySelector("main") ||
+        document.querySelector("#root") ||
+        document.querySelector("#app") ||
+        document.body;
+      if (host) {
+        host.appendChild(buildBoardElement());
+      }
+    }
+  }
+
+  syncSimulatorBoard();
+  document.addEventListener("click", function () {
+    setTimeout(syncSimulatorBoard, 60);
+  });
+  new MutationObserver(function () {
+    syncSimulatorBoard();
+  }).observe(document.documentElement, {
     childList: true,
     subtree: true
   });
 })();
+</script>
 </script>
 </body>
 </html>
