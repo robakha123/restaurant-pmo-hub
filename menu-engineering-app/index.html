@@ -2529,56 +2529,8 @@
       enforceRealSubscription();
       renderAll();
     };
-  </script>
-<script>
-<!-- Quick Read & Menu Consulting (Inside Simulator Only) -->
-<div id="mp-sim-consult-box" class="surface-card rounded-3xl p-5 mt-5" dir="rtl" style="background:linear-gradient(145deg,#2b0b0e 0%,#170608 100%);color:#f9fafb;border:1px solid rgba(255,255,255,.14);">
-  <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4" style="border-bottom:1px solid rgba(255,255,255,.12);">
-    <div>
-      <h3 class="text-base font-extrabold text-white m-0">قراءة سريعة واستشارات المنيو</h3>
-      <p class="text-xs text-gray-300 mt-1 mb-0">متابعة الأدوار التشغيلية وطلب استشارة مباشرة لفريق العمل</p>
-    </div>
-    <span class="text-xs font-bold px-3 py-1 rounded-full" style="background:rgba(251,191,36,.15);color:#fde68a;border:1px solid rgba(251,191,36,.35);">المحاكي</span>
-  </div>
-
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-    <div class="lg:col-span-6 space-y-3">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div class="p-3 rounded-2xl" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);">
-          <span class="block text-xs font-bold mb-1" style="color:#fca5a5;">دور المدير</span>
-          <span class="block text-xs sm:text-sm font-bold text-white leading-relaxed">مراقبة الهوامش والتكلفة والربحية</span>
-        </div>
-        <div class="p-3 rounded-2xl" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);">
-          <span class="block text-xs font-bold mb-1" style="color:#fca5a5;">دور الموظف / الشيف</span>
-          <span class="block text-xs sm:text-sm font-bold text-white leading-relaxed">الالتزام بالمعايير والوصفات والأوزان</span>
-        </div>
-      </div>
-      <div class="p-3 rounded-2xl text-xs leading-relaxed" style="background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.3);color:#fef3c7;">
-        <strong>توصية تشغيلية:</strong> راجع الأصناف الأعلى تكلفة والأقل هامشاً، وثبّت أوزان الحصص بدقة قبل أي تعديل سعري.
-      </div>
-    </div>
-
-    <div class="lg:col-span-6 p-4 rounded-2xl" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);">
-      <h4 class="text-sm font-extrabold text-white m-0 mb-1">احجز جلسة استشارية</h4>
-      <p class="text-xs text-gray-300 mb-3 leading-relaxed">سيتم تجهيز طلبك وإرساله عبر البريد إلى <strong class="text-white">apexnorth.hq@gmail.com</strong> مع حفظ نسخة على جهازك.</p>
-      <div class="space-y-2.5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <input id="mpSimName" type="text" placeholder="الاسم واسم المطعم" class="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm text-white outline-none" style="background:#1c0709;border:1px solid rgba(255,255,255,.18);" />
-          <input id="mpSimPhone" type="text" placeholder="رقم الهاتف أو واتساب" class="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm text-white outline-none" style="background:#1c0709;border:1px solid rgba(255,255,255,.18);" />
-        </div>
-        <input id="mpSimTopic" type="text" placeholder="موضوع الاستشارة (هندسة المنيو، تقليل الهدر، التسعير)" class="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm text-white outline-none" style="background:#1c0709;border:1px solid rgba(255,255,255,.18);" />
-        <button id="mpSimSendBtn" type="button" onclick="mpSubmitSimConsult()" class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold text-white cursor-pointer" style="background:#dc2626;border:none;">حجز استشارة وإرسال للبريد</button>
-      </div>
-      <div id="mpSimStatus" class="hidden mt-2.5 p-2.5 rounded-xl text-xs leading-relaxed"></div>
-      <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-[11px] text-gray-400">
-        <span>البريد: apexnorth.hq@gmail.com</span>
-        <span id="mpSimCount">الطلبات المسجلة: 0</span>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
+    </script>
+  <script>
 (function () {
   var KEY = "mp_sim_consult_v1";
   var EMAIL = "apexnorth.hq@gmail.com";
@@ -2631,7 +2583,6 @@
 
   refreshCount();
 })();
-</script>
 </script>
 </body>
 </html>
