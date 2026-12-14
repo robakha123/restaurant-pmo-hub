@@ -757,6 +757,31 @@
     <div id="mpConsultFeedback" class="hidden mt-3 p-3 rounded-xl text-xs leading-relaxed"></div>
   </div>
 </div>
+      <!-- Simulator Consultation Card (Inputs + Button + Counter + Feedback) -->
+<div id="mp-sim-consult-box" dir="rtl" style="margin-top:20px;background:#ffffff;border:1px solid #e5e7eb;border-radius:20px;padding:18px;box-shadow:0 4px 16px rgba(0,0,0,.04);">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+    <div>
+      <h4 style="margin:0;font-size:15px;font-weight:800;color:#18181b;">حجز جلسة استشارية وتواصل مباشر</h4>
+      <p style="margin:3px 0 0;font-size:12px;color:#52525b;">إرسال طلب الاستشارة مباشرة إلى <strong style="color:#8E110B;">apexnorth.hq@gmail.com</strong> مع حفظ نسخة محلية.</p>
+    </div>
+    <span id="mpConsultSavedBadge" style="font-size:12px;font-weight:700;color:#8E110B;">الطلبات المحفوظة: 0</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+    <input id="mpConsultRestaurantName" type="text" placeholder="الاسم واسم المطعم" class="clean-input" style="width:100%;border-radius:12px;padding:10px 12px;font-size:13px;" />
+    <input id="mpConsultContactPhone" type="text" placeholder="رقم الهاتف أو واتساب" class="clean-input" style="width:100%;border-radius:12px;padding:10px 12px;font-size:13px;" />
+    <input id="mpConsultShortNote" type="text" placeholder="ملاحظة مختصرة" class="clean-input" style="width:100%;border-radius:12px;padding:10px 12px;font-size:13px;" />
+  </div>
+
+  <div style="margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+    <button id="mpConsultSubmitBtn" type="button" onclick="mpSendSimulatorConsultation()" style="background:#8E110B;color:#ffffff;border:none;border-radius:12px;padding:10px 18px;font-size:13px;font-weight:800;cursor:pointer;">
+      حجز استشارة وإرسال عبر البريد
+    </button>
+    <span style="font-size:12px;color:#52525b;font-weight:600;">apexnorth.hq@gmail.com</span>
+  </div>
+
+  <div id="mpConsultFeedback" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:12px;font-size:12px;line-height:1.5;"></div>
+</div>
     </section>
 
   </main>
