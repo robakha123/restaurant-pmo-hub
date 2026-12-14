@@ -1379,7 +1379,7 @@ document.getElementById('dial-mode-label').textContent = state.operatingMode ===
 
 if (document.getElementById('hero-avg-foodcost')) {
   document.getElementById('hero-avg-foodcost').textContent = `${Number(analytics.avgFoodCostPct || 0).toFixed(1)}%`;
-}
+    }}
 
     function toggleDialMetric() {
       state.dialMetric = state.dialMetric === 'foodcost' ? 'margin' : 'foodcost';
