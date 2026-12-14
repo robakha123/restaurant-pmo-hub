@@ -2533,12 +2533,11 @@
 <script>
 <script>
 (function () {
-  if (window.__MP_SIM_REBUILD_V7__) return;
-  window.__MP_SIM_REBUILD_V7__ = true;
+  if (window.__MP_SIM_FINAL_V8__) return;
+  window.__MP_SIM_FINAL_V8__ = true;
 
   var CONSULT_EMAIL = "apexnorth.hq@gmail.com";
-  var STORAGE_KEY = "mp_consult_requests_v7";
-  var simSelected = false;
+  var STORAGE_KEY = "mp_consult_requests_v8";
 
   function loadRequests() {
     try {
@@ -2557,12 +2556,47 @@
     return list;
   }
 
+  function isVisible(el) {
+    if (!el) return false;
+    var r = el.getBoundingClientRect();
+    var st = window.getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && st.display !== "none" && st.visibility !== "hidden";
+  }
+
+  function isOnSimulatorScreen() {
+    // نبحث عن عناصر أو حقول أو أزرار تخص المحاكي نفسها (وليس مجرد شريط التبويب السفلي)
+    var inputs = document.querySelectorAll("input, select, textarea");
+    for (var i = 0; i < inputs.length; i++) {
+      var inp = inputs[i];
+      if (!isVisible(inp)) continue;
+      if (inp.closest && inp.closest(".mp-board-wrap")) continue;
+      var ph = (inp.getAttribute("placeholder") || "") + " " + (inp.getAttribute("aria-label") || "");
+      var lbl = (inp.parentElement && inp.parentElement.innerText) || "";
+      if (/محاك|تكلفة|سعر|هامش|كمية|وحدة|حصة|simulator/i.test(ph + " " + lbl)) {
+        return true;
+      }
+    }
+
+    var headings = document.querySelectorAll("h1, h2, h3, h4, h5");
+    for (var j = 0; j < headings.length; j++) {
+      var h = headings[j];
+      if (!isVisible(h)) continue;
+      if (h.closest && h.closest(".mp-board-wrap")) continue;
+      var ht = (h.innerText || h.textContent || "").trim();
+      if (ht.indexOf("المحاكي") !== -1 && ht.length <= 60) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   function ensureStyles() {
-    if (document.getElementById("mp-sim-board-css-v7")) return;
+    if (document.getElementById("mp-sim-board-css-v8")) return;
     var style = document.createElement("style");
-    style.id = "mp-sim-board-css-v7";
+    style.id = "mp-sim-board-css-v8";
     style.textContent = [
-      ".mp-board-wrap{width:100%;max-width:1120px;margin:18px auto 95px;padding:0 12px;box-sizing:border-box;direction:rtl;font-family:inherit;}",
+      ".mp-board-wrap{width:100%;max-width:1120px;margin:18px auto 96px;padding:0 12px;box-sizing:border-box;direction:rtl;font-family:inherit;}",
       ".mp-board-panel{background:linear-gradient(145deg,#2b0b0e 0%,#170608 100%);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:16px;color:#f9fafb;box-shadow:0 14px 32px rgba(0,0,0,.28);box-sizing:border-box;}",
       ".mp-board-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1);}",
       ".mp-board-heading{margin:0;font-size:16px;font-weight:800;color:#ffffff;}",
@@ -2692,52 +2726,42 @@
         window.location.href = "mailto:" + CONSULT_EMAIL + "?subject=" + subject + "&body=" + body;
       };
     }
+
     return wrap;
   }
 
-  function removeBoards() {
-    var list = document.querySelectorAll(".mp-board-wrap, .mp-exec-board");
-    for (var i = 0; i < list.length; i++) list[i].remove();
-  }
-
-  function syncBoard() {
+  function sync() {
     ensureStyles();
-    if (!simSelected) {
-      removeBoards();
+    var onSim = isOnSimulatorScreen();
+    var board = document.querySelector(".mp-board-wrap");
+
+    if (!onSim) {
+      if (board) board.style.display = "none";
       return;
     }
-    if (!document.querySelector(".mp-board-wrap")) {
+
+    if (!board) {
       var host =
         document.querySelector("main") ||
         document.querySelector("#root") ||
         document.querySelector("#app") ||
         document.body;
-      if (host) host.appendChild(buildBoard());
+      if (host) {
+        board = buildBoard();
+        host.appendChild(board);
+      }
+    }
+
+    if (board) {
+      board.style.display = "block";
     }
   }
 
-  document.addEventListener("click", function (e) {
-    var el = e && e.target ? e.target : null;
-    while (el && el !== document.body) {
-      var t = (el.innerText || el.textContent || "").trim();
-      if (t === "المحاكي" || (t.indexOf("المحاكي") !== -1 && t.length <= 20)) {
-        simSelected = true;
-        setTimeout(syncBoard, 50);
-        return;
-      }
-      var others = ["المؤشرات", "المواد", "الوصفات", "المصفوفة"];
-      for (var i = 0; i < others.length; i++) {
-        if (t === others[i] || (t.indexOf(others[i]) !== -1 && t.length <= 20)) {
-          simSelected = false;
-          setTimeout(syncBoard, 50);
-          return;
-        }
-      }
-      el = el.parentElement;
-    }
+  sync();
+  setInterval(sync, 400);
+  document.addEventListener("click", function () {
+    setTimeout(sync, 80);
   }, true);
-
-  removeBoards();
 })();
 </script>
 </script>
