@@ -966,6 +966,7 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        
         <!-- Plan 1: Free -->
         <div id="plan-card-free" class="rounded-3xl p-5 border-2 border-[#E5E7EB] flex flex-col justify-between space-y-4">
           <div class="space-y-3">
@@ -1033,6 +1034,31 @@
           </div>
           <button onclick="switchPlan('enterprise'); closeModal('modal-plans');" class="w-full py-2.5 rounded-2xl text-xs font-extrabold bg-[#18181B] hover:bg-black text-white transition">تفعيل باقة المؤسسات</button>
         </div>
+      </div>
+      <!-- قسم التواصل / طلب الباقات عبر FormSubmit -->
+      <div class="border-t border-[#E5E7EB] pt-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h4 class="text-sm font-black text-[#18181B]">تواصل مباشر أو طلب تخصيص باقة للشركات</h4>
+            <p class="text-[11px] text-[#52525B]">يتم إرسال الطلب مباشرة إلى بريد الإدارة (apexnorth.hq@gmail.com)</p>
+          </div>
+          <span id="formsubmit-status" class="text-[11px] font-bold text-[#8E110B]"></span>
+        </div>
+
+        <form id="plans-contact-form" action="https://formsubmit.co/ajax/apexnorth.hq@gmail.com" method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input type="hidden" name="_subject" value="طلب اشتراك / استفسار منيو برو (Menu Pro)">
+          <input type="hidden" name="_captcha" value="false">
+
+          <input type="text" name="restaurant_name" placeholder="اسم المطعم أو الشركة" required class="clean-input rounded-xl px-3 py-2 text-xs">
+          <input type="email" name="email" placeholder="البريد الإلكتروني" required class="clean-input rounded-xl px-3 py-2 text-xs">
+          <input type="text" name="phone_or_notes" placeholder="رقم الهاتف أو الباقة المطلوبة" required class="clean-input rounded-xl px-3 py-2 text-xs">
+
+          <div class="sm:col-span-3 flex justify-end">
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#18181B] hover:bg-black text-white transition">
+              إرسال الطلب عبر FormSubmit
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
