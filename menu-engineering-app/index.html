@@ -747,16 +747,7 @@
         </div>
       </div>
    
-    <div class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <button id="mpConsultSubmitBtn" type="button" onclick="mpSendSimulatorConsultation()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white cursor-pointer transition hover:opacity-95" style="background:#8E110B;border:none;">
-        حجز استشارة وإرسال عبر البريد
-      </button>
-      <span id="mpConsultSavedBadge" class="text-xs text-[#52525B] font-semibold">الطلبات المحفوظة: 0</span>
-    </div>
-
-    <div id="mpConsultFeedback" class="hidden mt-3 p-3 rounded-xl text-xs leading-relaxed"></div>
-  </div>
-</div>
+    
       <!-- Simulator Consultation Card (Inputs + Button + Counter + Feedback) -->
 <div id="mp-sim-consult-box" dir="rtl" style="margin-top:20px;background:#ffffff;border:1px solid #e5e7eb;border-radius:20px;padding:18px;box-shadow:0 4px 16px rgba(0,0,0,.04);">
   <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
@@ -2694,5 +2685,113 @@
   updateCounter();
 })();
 </script>
+  <script>
+(function () {
+  var STORAGE_KEY = "menupro_simulator_consultations_v2";
+  var TARGET_EMAIL = "apexnorth.hq@gmail.com";
+  var ENDPOINT = "https://formsubmit.co/ajax/" + TARGET_EMAIL;
+
+  function readSaved() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function updateCounter() {
+    var badge = document.getElementById("mpConsultSavedBadge");
+    if (badge) {
+      badge.textContent = "الطلبات المحفوظة: " + readSaved().length;
+    }
+  }
+
+  window.mpSendSimulatorConsultation = async function () {
+    var nameInput = document.getElementById("mpConsultRestaurantName");
+    var phoneInput = document.getElementById("mpConsultContactPhone");
+    var noteInput = document.getElementById("mpConsultShortNote");
+    var feedback = document.getElementById("mpConsultFeedback");
+    var btn = document.getElementById("mpConsultSubmitBtn");
+
+    var restaurantName = ((nameInput && nameInput.value) || "").trim();
+    var phone = ((phoneInput && phoneInput.value) || "").trim();
+    var note = ((noteInput && noteInput.value) || "").trim();
+
+    if (!feedback) return;
+    feedback.classList.remove("hidden");
+
+    if (!restaurantName || !phone) {
+      feedback.style.background = "#FEF2F2";
+      feedback.style.border = "1px solid #FECACA";
+      feedback.style.color = "#991B1B";
+      feedback.textContent = "يرجى إدخال الاسم واسم المطعم ورقم الهاتف أو واتساب قبل الإرسال.";
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "جاري الإرسال...";
+    }
+
+    var records = readSaved();
+    records.unshift({
+      restaurantName: restaurantName,
+      phone: phone,
+      note: note,
+      createdAt: new Date().toISOString()
+    });
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    } catch (err) {}
+    updateCounter();
+
+    try {
+      var res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          _subject: "طلب استشارة منيو - " + restaurantName,
+          "الاسم واسم المطعم": restaurantName,
+          "رقم الهاتف أو واتساب": phone,
+          "ملاحظة مختصرة": note || "غير محددة"
+        })
+      });
+
+      var data = await res.json().catch(function () { return {}; });
+      if (res.ok && (data.success === "true" || data.success === true || !("success" in data))) {
+        feedback.style.background = "#ECFDF5";
+        feedback.style.border = "1px solid #A7F3D0";
+        feedback.style.color = "#065F46";
+        feedback.textContent = "تم حفظ الطلب وإرسال الرسالة إلى " + TARGET_EMAIL + " (إذا كانت أول مرة، فعّلي رسالة التأكيد في البريد).";
+        if (nameInput) nameInput.value = "";
+        if (phoneInput) phoneInput.value = "";
+        if (noteInput) noteInput.value = "";
+      } else {
+        throw new Error(data.message || "send_failed");
+      }
+    } catch (e) {
+      feedback.style.background = "#FEF2F2";
+      feedback.style.border = "1px solid #FECACA";
+      feedback.style.color = "#991B1B";
+      feedback.textContent = "تم حفظ الطلب محلياً، لكن تعذّر الإرسال المباشر الآن. جرّبي مرة أخرى أو تأكدي من الاتصال.";
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "حجز استشارة وإرسال عبر البريد";
+      }
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", updateCounter);
+  } else {
+    updateCounter();
+  }
+})();
+</script>
+
 </body>
 </html>
