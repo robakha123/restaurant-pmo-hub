@@ -1394,9 +1394,6 @@
         ? Math.min(100, Math.max(0, analytics.avgFoodCostPct))
         : Math.min(100, Math.max(0, analytics.avgNetMarginPct));
 
-      const circ = 2 * Math.PI * 109;
-      document.getElementById('dial-black-arc').setAttribute('stroke-dashoffset', (circ - (pct / 100) * circ).toFixed(2));
-      document.getElementById('dial-main-value').textContent = `${pct.toFixed(1)}%`;
       document.getElementById('dial-main-title').textContent = state.dialMetric === 'foodcost' ? 'متوسط تكلفة الطعام' : 'صافي هامش الربح';
       document.getElementById('dial-target-badge').textContent = state.dialMetric === 'foodcost' ? `المستهدف ≤ ${TARGET_FOOD_COST}%` : 'المستهدف ≥ 68%';
       document.getElementById('dial-mode-label').textContent = state.operatingMode === 'delivery'
