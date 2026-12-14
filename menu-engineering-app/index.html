@@ -318,12 +318,11 @@
               <span id="hero-avg-cm" class="text-lg font-black tabular-nums text-[#18181B] mt-1 break-words">0.00</span>
             </div>
 
-            <!-- Square 4: مؤشر الأداء -->
-            <div class="bg-[#4A0404]/75 text-white rounded-2xl p-3.5 border border-white/20 flex flex-col justify-between min-h-[92px] min-w-0">
-              <span class="text-[11px] font-bold text-white/85">مؤشر الأداء</span>
-              <span class="text-base font-black mt-1">لوحة مباشرة</span>
+           <!-- Square 4: متوسط تكلفة الطعام (مفيد فعلياً) -->
+            <div class="bg-white/95 text-[#18181B] rounded-2xl p-3.5 border border-white/40 flex flex-col justify-between min-h-[92px] min-w-0">
+              <span class="text-[11px] font-bold text-[#52525B]">متوسط تكلفة الطعام</span>
+              <span id="hero-avg-foodcost" class="text-lg font-black tabular-nums text-[#18181B] mt-1 break-words">0.0%</span>
             </div>
-          </div>
         </div>
 
         <!-- Right Column: Margin Erosion Radar + 4 Quadrant Cards -->
@@ -1385,16 +1384,24 @@
     }
 
     function updateDial(analytics) {
-      const pct = state.dialMetric === 'foodcost'
-        ? Math.min(100, Math.max(0, analytics.avgFoodCostPct))
-        : Math.min(100, Math.max(0, analytics.avgNetMarginPct));
+      const netMarginVal = typeof analytics.avgNetMarginPct === 'number'
+  ? analytics.avgNetMarginPct
+  : (analytics.totalRevenue > 0 ? (analytics.totalProfit / analytics.totalRevenue) * 100 : 0);
 
-      document.getElementById('dial-main-title').textContent = state.dialMetric === 'foodcost' ? 'متوسط تكلفة الطعام' : 'صافي هامش الربح';
-      document.getElementById('dial-target-badge').textContent = state.dialMetric === 'foodcost' ? `المستهدف ≤ ${TARGET_FOOD_COST}%` : 'المستهدف ≥ 68%';
-      document.getElementById('dial-mode-label').textContent = state.operatingMode === 'delivery'
-        ? `التوصيل (عمولة ${state.deliveryCommission}% + تغليف)`
-        : 'وضع الصالة (Dine-in)';
-    }
+const pct = state.dialMetric === 'foodcost'
+  ? Math.min(100, Math.max(0, Number(analytics.avgFoodCostPct || 0)))
+  : Math.min(100, Math.max(0, Number(netMarginVal || 0)));
+
+document.getElementById('dial-main-value').textContent = `${pct.toFixed(1)}%`;
+document.getElementById('dial-main-title').textContent = state.dialMetric === 'foodcost' ? 'متوسط تكلفة الطعام' : 'صافي هامش الربح';
+document.getElementById('dial-target-badge').textContent = state.dialMetric === 'foodcost' ? `المستهدف ≤ ${TARGET_FOOD_COST}%` : 'المستهدف ≥ 68%';
+document.getElementById('dial-mode-label').textContent = state.operatingMode === 'delivery'
+  ? `التوصيل (عمولة ${state.deliveryCommission}% + تغليف)`
+  : 'وضع الصالة (Dine-in)';
+
+if (document.getElementById('hero-avg-foodcost')) {
+  document.getElementById('hero-avg-foodcost').textContent = `${Number(analytics.avgFoodCostPct || 0).toFixed(1)}%`;
+}
 
     function toggleDialMetric() {
       state.dialMetric = state.dialMetric === 'foodcost' ? 'margin' : 'foodcost';
