@@ -2732,19 +2732,48 @@ if (document.getElementById('hero-avg-foodcost')) {
     } catch (err) {}
     updateCounter();
 
+  var savedServer = false;
+    var emailSent = false;
     try {
-      var res = await fetch(ENDPOINT, {
+      var res = await fetch("/api/consultations", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          _subject: "طلب استشارة منيو - " + restaurantName,
-          "الاسم واسم المطعم": restaurantName,
-          "رقم الهاتف أو واتساب": phone,
-          "ملاحظة مختصرة": note || "غير محددة"
+          restaurant_name: restaurantName,
+          phone: phone,
+          note: note
         })
+      });
+      if (res.ok) {
+        var data = await res.json();
+        savedServer = true;
+        emailSent = Boolean(data.emailSent);
+      }
+    } catch (e) {
+      savedServer = false;
+    }
+
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "حجز استشارة وإرسال عبر البريد";
+    }
+
+    if (savedServer) {
+      feedback.style.background = "#ECFDF5";
+      feedback.style.border = "1px solid #A7F3D0";
+      feedback.style.color = "#065F46";
+      feedback.textContent = emailSent
+        ? "تم حفظ طلب الاستشارة في قاعدة البيانات وإرسال الإشعار البريدي بنجاح."
+        : "تم حفظ طلب الاستشارة في قاعدة البيانات بنجاح (ولن يضيع حتى في حال توقف الخدمة البريدية الخارجية).";
+    } else {
+      feedback.style.background = "#FFFBEB";
+      feedback.style.border = "1px solid #FDE68A";
+      feedback.style.color = "#92400E";
+      feedback.textContent = "تم حفظ الطلب محلياً في المتصفح مؤقتاً؛ يُرجى التأكد من الاتصال بالسيرفر لمزامنته.";
+    }
+  };
       });
 
       var data = await res.json().catch(function () { return {}; });
