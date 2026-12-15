@@ -24,6 +24,8 @@ db.exec(`
     password_hash TEXT NOT NULL,
     plan TEXT NOT NULL DEFAULT 'free',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+
+    
   );
 
   CREATE TABLE IF NOT EXISTS sessions (
@@ -38,6 +40,14 @@ db.exec(`
     state_json TEXT NOT NULL,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS consultations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    restaurant_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    note TEXT,
+    email_sent INTEGER NOT NULL DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
 `);
 
@@ -148,6 +158,59 @@ app.post('/api/data', (req, res) => {
   `).run(user.id, stateJson);
 
   res.json({ ok: true });
+});
+// 6. حفظ طلب جلسة استشارية في قاعدة البيانات (وإرسال بريد إن توفر RESEND_API_KEY)
+app.post('/api/consultations', async (req, res) => {
+  const { restaurant_name, phone, note } = req.body || {};
+  const cleanName = String(restaurant_name || '').trim();
+  const cleanPhone = String(phone || '').trim();
+  const cleanNote = String(note || '').trim();
+
+  if (!cleanName || !cleanPhone) {
+    return res.status(400).json({ error: 'يرجى إدخال الاسم واسم المطعم ورقم الهاتف أو واتساب.' });
+  }
+
+  let emailSent = 0;
+  if (process.env.RESEND_API_KEY) {
+    try {
+      const mailRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: process.env.MAIL_FROM || 'Menu Pro <onboarding@resend.dev>',
+          to: [process.env.CONSULTATION_TO || 'apexnorth.hq@gmail.com'],
+          subject: `طلب جلسة استشارية جديد - ${cleanName}`,
+          text: `الاسم واسم المطعم: ${cleanName}\nرقم الهاتف أو واتساب: ${cleanPhone}\nملاحظة: ${cleanNote || 'لا توجد ملاحظة'}`
+        })
+      });
+      if (mailRes.ok) emailSent = 1;
+    } catch (_) {
+      emailSent = 0;
+    }
+  }
+
+  const info = db.prepare(`
+    INSERT INTO consultations (restaurant_name, phone, note, email_sent)
+    VALUES (?, ?, ?, ?)
+  `).run(cleanName, cleanPhone, cleanNote || null, emailSent);
+
+  res.status(201).json({
+    ok: true,
+    id: info.lastInsertRowid,
+    emailSent: Boolean(emailSent)
+  });
+});
+
+// عرض طلبات الاستشارة للإدارة
+app.get('/api/admin/consultations', (req, res) => {
+  if (!isAdmin(req)) return res.status(403).json({ error: 'كلمة سر الإدارة غير صحيحة' });
+  const consultations = db.prepare(
+    'SELECT id, restaurant_name, phone, note, email_sent, created_at FROM consultations ORDER BY id DESC'
+  ).all();
+  res.json({ consultations });
 });
 // =========================================================
 // ADMIN PANEL (لوحة تحكم الإدارة)
