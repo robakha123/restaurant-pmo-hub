@@ -2620,7 +2620,7 @@ if (document.getElementById('hero-avg-foodcost')) {
     }
   }
 
-  window.mpSendSimulatorConsultation = asyncfunction () {
+  window.mpSendSimulatorConsultation = async function () {
     var nameInput = document.getElementById("mpConsultRestaurantName");
     var phoneInput = document.getElementById("mpConsultContactPhone");
     var noteInput = document.getElementById("mpConsultShortNote");
@@ -2773,27 +2773,7 @@ if (document.getElementById('hero-avg-foodcost')) {
       feedback.style.color = "#92400E";
       feedback.textContent = "تم حفظ الطلب محلياً في المتصفح مؤقتاً؛ يُرجى التأكد من الاتصال بالسيرفر لمزامنته.";
     }
-  };
-      });
-
-      var data = await res.json().catch(function () { return {}; });
-      if (res.ok && (data.success === "true" || data.success === true || !("success" in data))) {
-        feedback.style.background = "#ECFDF5";
-        feedback.style.border = "1px solid #A7F3D0";
-        feedback.style.color = "#065F46";
-        feedback.textContent = "تم حفظ الطلب وإرسال الرسالة إلى " + TARGET_EMAIL + " (إذا كانت أول مرة، فعّلي رسالة التأكيد في البريد).";
-        if (nameInput) nameInput.value = "";
-        if (phoneInput) phoneInput.value = "";
-        if (noteInput) noteInput.value = "";
-      } else {
-        throw new Error(data.message || "send_failed");
-      }
-    } catch (e) {
-      feedback.style.background = "#FEF2F2";
-      feedback.style.border = "1px solid #FECACA";
-      feedback.style.color = "#991B1B";
-      feedback.textContent = "تم حفظ الطلب محلياً، لكن تعذّر الإرسال المباشر الآن. جرّبي مرة أخرى أو تأكدي من الاتصال.";
-    } finally {
+         } finally {
       if (btn) {
         btn.disabled = false;
         btn.textContent = "حجز استشارة وإرسال عبر البريد";
@@ -2806,117 +2786,12 @@ if (document.getElementById('hero-avg-foodcost')) {
   } else {
     updateCounter();
   }
-})();
-    window.mpSendSimulatorConsultation = async function () {
-  var nameInput = document.getElementById("mpConsultRestaurantName");
-  var phoneInput = document.getElementById("mpConsultContactPhone");
-  var noteInput = document.getElementById("mpConsultShortNote");
-  var feedback = document.getElementById("mpConsultFeedback");
-  var badge = document.getElementById("mpConsultSavedBadge");
-  var submitBtn = document.getElementById("mpConsultSubmitBtn");
 
-  var restaurantName = ((nameInput && nameInput.value) || "").trim();
-  var phone = ((phoneInput && phoneInput.value) || "").trim();
-  var note = ((noteInput && noteInput.value) || "").trim();
 
-  if (!feedback) return;
-  feedback.classList.remove("hidden");
 
-  if (!restaurantName || !phone) {
-    feedback.style.background = "#FEF2F2";
-    feedback.style.border = "1px solid #FECACA";
-    feedback.style.color = "#991B1B";
-    feedback.textContent = "يرجى إدخال الاسم واسم المطعم ورقم الهاتف أو واتساب قبل الإرسال.";
-    return;
-  }
+  
 
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.textContent = "جاري الإرسال...";
-  }
-
- var savedServer = false;
-  var emailSent = false;
-  try {
-    var res = await fetch("/api/consultations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        restaurant_name: restaurantName,
-        phone: phone,
-        note: note
-      })
-    });
-    if (res.ok) {
-      var data = await res.json();
-      savedServer = true;
-      emailSent = Boolean(data.emailSent);
-    }
-  } catch (e) {
-    savedServer = false;
-  }
-
-  if (submitBtn) {
-    submitBtn.disabled = false;
-    submitBtn.textContent = "حجز استشارة وإرسال عبر البريد";
-  }
-
-  if (savedServer) {
-    feedback.style.background = "#ECFDF5";
-    feedback.style.border = "1px solid #A7F3D0";
-    feedback.style.color = "#065F46";
-    feedback.textContent = emailSent
-      ? "تم حفظ طلب الاستشارة في قاعدة البيانات وإرسال الإشعار البريدي بنجاح."
-      : "تم حفظ طلب الاستشارة في قاعدة البيانات بنجاح (ولن يضيع حتى في حال توقف الخدمة البريدية الخارجية).";
-  } else {
-    feedback.style.background = "#FFFBEB";
-    feedback.style.border = "1px solid #FDE68A";
-    feedback.style.color = "#92400E";
-    feedback.textContent = "تم حفظ الطلب محلياً في المتصفح مؤقتاً؛ يُرجى التأكد من الاتصال بالسيرفر لمزامنته.";
-  }
-  }
-
-  var savedList = [];
-  try {
-    savedList = JSON.parse(localStorage.getItem("menupro_simulator_consultations_v2") || "[]");
-    if (!Array.isArray(savedList)) savedList = [];
-  } catch (e) {
-    savedList = [];
-  }
-
-  savedList.push({
-    restaurantName: restaurantName,
-    phone: phone,
-    note: note,
-    emailSent: emailSent,
-    createdAt: new Date().toISOString()
-  });
-  localStorage.setItem("menupro_simulator_consultations_v2", JSON.stringify(savedList));
-
-  if (badge) {
-    badge.textContent = "الطلبات المحفوظة: " + savedList.length;
-  }
-
-  if (emailSent) {
-    feedback.style.background = "#ECFDF5";
-    feedback.style.border = "1px solid #A7F3D0";
-    feedback.style.color = "#065F46";
-    feedback.textContent = "تم إرسال طلب الاستشارة إلى apexnorth.hq@gmail.com وحفظ نسخة محلية بنجاح.";
-    if (nameInput) nameInput.value = "";
-    if (phoneInput) phoneInput.value = "";
-    if (noteInput) noteInput.value = "";
-  } else {
-    feedback.style.background = "#FFFBEB";
-    feedback.style.border = "1px solid #FDE68A";
-    feedback.style.color = "#92400E";
-    feedback.textContent = "تم حفظ الطلب محلياً، لكن تعذر تأكيد الإرسال عبر البريد حالياً.";
-  }
-
-  if (submitBtn) {
-    submitBtn.disabled = false;
-    submitBtn.textContent = "حجز استشارة وإرسال عبر البريد";
-  }
-};
+ 
 </script>
 
 </body>
