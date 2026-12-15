@@ -2608,7 +2608,7 @@ if (document.getElementById('hero-avg-foodcost')) {
       }
     }
 
-   switchPlan = function(planKey) {
+  switchPlan = function(planKey) {
   const activePlan = (currentUser && currentUser.plan) ? currentUser.plan : 'free';
   if (planKey === activePlan) {
     showToast('أنت تستخدم هذه الباقة حالياً');
@@ -2628,7 +2628,45 @@ if (document.getElementById('hero-avg-foodcost')) {
     }
     return;
   }
+    window.verifyCliqSubscriptions = function(validRefsList = []) {
+  const validSet = new Set((validRefsList || []).map(x => String(x).trim().toLowerCase()).filter(Boolean));
+  const log = JSON.parse(localStorage.getItem('menupro_cliq_payments') || '[]');
+  let hasUnmatchedActive = false;
 
+  const updatedLog = log.map(item => {
+    const refNorm = String(item.senderRef || '').trim().toLowerCase();
+    const isMatched = validSet.has(refNorm);
+    return { ...item, verified: isMatched, status: isMatched ? 'matched' : 'unmatched_closed' };
+  });
+  localStorage.setItem('menupro_cliq_payments', JSON.stringify(updatedLog));
+
+  const currentPlan = (typeof state === 'object' && state && state.plan)
+    ? state.plan
+    : ((typeof currentUser === 'object' && currentUser && currentUser.plan) ? currentUser.plan : 'free');
+
+  if (currentPlan !== 'free') {
+    const lastPayment = updatedLog[updatedLog.length - 1];
+    if (!lastPayment || !lastPayment.verified) {
+      hasUnmatchedActive = true;
+    }
+  }
+
+  if (hasUnmatchedActive) {
+    if (typeof currentUser === 'object' && currentUser) {
+      currentUser.plan = 'free';
+    }
+    if (typeof state === 'object' && state) {
+      state.plan = 'free';
+      if (typeof state.analysisScope !== 'undefined') state.analysisScope = 'ALL';
+      if (state.branches && state.branches[0]) state.activeBranch = state.branches[0].id;
+      if (typeof saveState === 'function') saveState();
+    }
+    if (typeof renderAll === 'function') renderAll();
+    if (typeof showToast === 'function') {
+      showToast('لم يطابق المرجع الحوالة؛ تم إغلاق الباقة والعودة للباقة المجانية');
+    }
+  }
+};
   const planMeta = {
     pro: { name: 'باقة الأعمال (Pro)', amount: '7.10 د.أ' },
     enterprise: { name: 'باقة المؤسسات (Enterprise)', amount: '10.65 د.أ' }
