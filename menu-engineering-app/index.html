@@ -1248,19 +1248,101 @@
       return { allowed: true };
     }
 
-    function switchPlan(planKey) {
-      state.plan = planKey;
-      if (planKey === 'free') {
-        state.analysisScope = 'ALL';
-        state.activeBranch = state.branches[0].id;
-      } else if (planKey === 'pro') {
-        state.activeBranch = state.branches[0].id;
-      }
-      saveState();
-      renderAll();
-      const labels = { free: 'الباقة المجانية (0 د.أ)', pro: 'باقة الأعمال (7.10 د.أ)', enterprise: 'باقة المؤسسات (10.65 د.أ)' };
-      showToast(`تم التبديل إلى ${labels[planKey]}`);
+    function applyPlanSwitch(planKey) {
+  state.plan = planKey;
+  if (planKey === 'free') {
+    state.analysisScope = 'ALL';
+    state.activeBranch = state.branches[0].id;
+  } else if (planKey === 'pro') {
+    state.activeBranch = state.branches[0].id;
+  }
+  saveState();
+  renderAll();
+  const labels = {
+    free: 'الباقة المجانية (0 د.أ)',
+    pro: 'باقة الأعمال (7.10 د.أ)',
+    enterprise: 'باقة المؤسسات (10.65 د.أ)'
+  };
+  showToast(`تم تفعيل ${labels[planKey]}`);
+}
+
+function openCliqPaymentModal(planKey) {
+  const plans = {
+    pro: { name: 'باقة الأعمال (Pro)', amount: '7.10 د.أ' },
+    enterprise: { name: 'باقة المؤسسات (Enterprise)', amount: '10.65 د.أ' }
+  };
+  const selected = plans[planKey];
+  if (!selected) return;
+
+  const existing = document.getElementById('cliq-payment-modal');
+  if (existing) existing.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'cliq-payment-modal';
+  modal.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 text-right shadow-2xl" dir="rtl">
+      <div class="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+        <h3 class="text-lg font-black text-[#18181B]">الدفع عبر CliQ</h3>
+        <button type="button" onclick="document.getElementById('cliq-payment-modal').remove()" class="w-8 h-8 rounded-full bg-[#F7F7F8] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="bg-[#F7F7F8] rounded-2xl p-4 space-y-2 text-xs">
+        <div class="flex justify-between"><span class="text-[#52525B]">الباقة المختارة:</span><span class="font-extrabold text-[#18181B]">${selected.name}</span></div>
+        <div class="flex justify-between"><span class="text-[#52525B]">المبلغ المطلوب:</span><span class="font-black text-[#8E110B] text-sm">${selected.amount}</span></div>
+        <div class="flex justify-between"><span class="text-[#52525B]">نوع المعرّف:</span><span class="font-bold">رقم هاتف (Orange Money)</span></div>
+        <div class="pt-2 border-t border-[#E5E7EB] flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] text-[#52525B]">رقم CliQ للتحويل:</div>
+            <div class="font-black text-sm tracking-wider text-[#18181B]" dir="ltr">00962770237289</div>
+          </div>
+          <button type="button" id="copy-cliq-btn" class="px-3 py-1.5 rounded-xl bg-[#18181B] text-white text-xs font-bold">نسخ الرقم</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-xs font-bold text-[#18181B]">اسم الحساب المحوّل منه أو رقم المرجع</label>
+        <input id="cliq-sender-ref" type="text" placeholder="مثال: مطعم الشام / مرجع 12345" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:border-[#8E110B]" />
+      </div>
+
+      <button type="button" id="confirm-cliq-btn" class="btn-primary w-full py-3 rounded-2xl text-xs font-extrabold">تأكيد التحويل وتفعيل الباقة</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  document.getElementById('copy-cliq-btn').onclick = function () {
+    navigator.clipboard?.writeText('00962770237289');
+    showToast('تم نسخ رقم CliQ: 00962770237289');
+  };
+
+  document.getElementById('confirm-cliq-btn').onclick = function () {
+    const ref = document.getElementById('cliq-sender-ref').value.trim();
+    if (!ref) {
+      showToast('يرجى إدخال اسم الحساب المحوّل منه أو رقم المرجع');
+      return;
     }
+    const payments = JSON.parse(localStorage.getItem('menupro_cliq_payments') || '[]');
+    payments.push({
+      plan: planKey,
+      amount: selected.amount,
+      cliqTarget: '00962770237289',
+      senderRef: ref,
+      status: 'submitted',
+      createdAt: new Date().toISOString()
+    });
+    localStorage.setItem('menupro_cliq_payments', JSON.stringify(payments));
+    modal.remove();
+    applyPlanSwitch(planKey);
+  };
+}
+
+function switchPlan(planKey) {
+  if (planKey === 'free') {
+    applyPlanSwitch('free');
+    return;
+  }
+  openCliqPaymentModal(planKey);
+}
 
     // =========================================================
     // CORE FINANCIAL & MENU ENGINEERING ENGINE
