@@ -573,7 +573,6 @@ app.post("/api/payments/verify", (req, res) => {
     return res.status(500).json({ ok: false, error: "verify_error" });
   }
 });
-const sqlite3 = require("sqlite3").verbose();
 
 
 
