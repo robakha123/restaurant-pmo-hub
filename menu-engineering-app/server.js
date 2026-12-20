@@ -677,30 +677,7 @@ async function verifyPayPalWebhookSignature(req) {
 
 
 
-    // قفل ذرّي لمنع التفعيل المزدوج عند ضغطتين متتاليتين
-    const lockResult = await dbRun(
-      `UPDATE payments
-          SET status = 'used',
-              used_by_email = ?,
-              used_at = CURRENT_TIMESTAMP
-        WHERE reference_id = ? AND status = 'verified'`,
-      [email || null, referenceId]
-    );
-
-    if (lockResult.changes === 0) {
-      return res.status(409).json({ ok: false, error: "reference_already_used" });
-    }
-
-    // TODO: فعّلي الباقة/الحساب للمستخدم هنا (مثلاً تحديث جدول users/subscriptions)
-    // await activatePlanForUser({ email, amount: payment.amount, currency: payment.currency, referenceId });
-
-    return res.status(200).json({
-      ok: true,
-      status: "activated",
-      reference_id: referenceId,
-      amount: payment.amount,
-      currency: payment.currency,
-    });
+   
   } catch (err) {
     console.error("[Verify Payment] Error:", err);
     return res.status(500).json({ ok: false, error: "verify_error" });
