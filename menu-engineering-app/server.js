@@ -678,11 +678,7 @@ async function verifyPayPalWebhookSignature(req) {
 
 
    
- catch (err) {
-    console.error("[Verify Payment] Error:", err);
-    return res.status(500).json({ ok: false, error: "verify_error" });
-  }
-});
+ 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
