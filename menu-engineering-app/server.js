@@ -363,26 +363,7 @@ app.get('/admin', (req, res) => {
 const crypto = require("crypto");
 const sqlite3 = require("sqlite3").verbose();
 
-// 1) اتصال قاعدة البيانات (إذا كان db معرّف مسبقاً في server.js احذفي هذا الجزء)
-const db = new sqlite3.Database("./menupro.db");
 
-function dbRun(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.run(sql, params, function (err) {
-      if (err) reject(err);
-      else resolve(this);
-    });
-  });
-}
-
-function dbGet(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.get(sql, params, (err, row) => {
-      if (err) reject(err);
-      else resolve(row);
-    });
-  });
-}
 
 // إنشاء جدول الدفعات إذا لم يكن موجوداً
 dbRun(`
