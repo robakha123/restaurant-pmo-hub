@@ -576,22 +576,6 @@ app.post("/api/payments/verify", (req, res) => {
 
 
 
-// إنشاء جدول الدفعات إذا لم يكن موجوداً
-dbRun(`
-  CREATE TABLE IF NOT EXISTS payments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reference_id TEXT UNIQUE NOT NULL,
-    source TEXT NOT NULL DEFAULT 'paypal',
-    status TEXT NOT NULL DEFAULT 'verified',
-    amount TEXT,
-    currency TEXT,
-    payer_email TEXT,
-    used_by_email TEXT,
-    raw_payload TEXT,
-    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    used_at TEXT
-  )
-`).catch((err) => console.error("DB init error:", err));
 
 // 2) التقاط rawBody قبل express.json() للتحقق من توقيع PayPal
 app.use(
@@ -689,84 +673,9 @@ async function verifyPayPalWebhookSignature(req) {
   };
 }
 
-// 3) مسار استقبال PayPal Webhook
-app.post("/api/payments/paypal-webhook", async (req, res) => {
-  try {
-    const event = req.body || {};
-    const eventType = event.event_type;
-    const env = (process.env.PAYPAL_ENV || "sandbox").toLowerCase();
 
-    console.log("[PayPal Webhook] Received:", eventType, event.id);
 
-    const sigCheck = await verifyPayPalWebhookSignature(req);
-    const isSimulatorEvent =
-      env !== "live" && sigCheck.reason === "missing_signature_headers";
 
-    if (!sigCheck.ok && !isSimulatorEvent) {
-      console.warn("[PayPal Webhook] Signature failed:", sigCheck.reason);
-      return res.status(401).json({ ok: false, error: "invalid_signature" });
-    }
-
-    if (eventType === "PAYMENT.CAPTURE.COMPLETED") {
-      const resource = event.resource || {};
-      const referenceId =
-        resource.id ||
-        resource.supplementary_data?.related_ids?.order_id ||
-        event.id;
-      const amount = resource.amount?.value || null;
-      const currency = resource.amount?.currency_code || null;
-      const payerEmail = resource.payer?.email_address || null;
-
-      if (referenceId) {
-        await dbRun(
-          `INSERT OR IGNORE INTO payments
-            (reference_id, source, status, amount, currency, payer_email, raw_payload)
-           VALUES (?, 'paypal', 'verified', ?, ?, ?, ?)`,
-          [
-            String(referenceId).trim(),
-            amount,
-            currency,
-            payerEmail,
-            JSON.stringify(event),
-          ]
-        );
-        console.log("[PayPal Webhook] Saved verified:", referenceId);
-      }
-    }
-
-    return res.status(200).json({ ok: true, simulator: isSimulatorEvent });
-  } catch (err) {
-    console.error("[PayPal Webhook] Error:", err);
-    return res.status(500).json({ ok: false, error: "webhook_error" });
-  }
-});
-
-// 4) مسار التحقق والتفعيل التلقائي + قفل المرجع إلى used
-app.post("/api/payments/verify", async (req, res) => {
-  try {
-    const referenceId = String(req.body?.reference_id || "").trim();
-    const email = String(req.body?.email || "").trim().toLowerCase();
-
-    if (!referenceId) {
-      return res.status(400).json({ ok: false, error: "reference_required" });
-    }
-
-    const payment = await dbGet(
-      `SELECT * FROM payments WHERE reference_id = ?`,
-      [referenceId]
-    );
-
-    if (!payment) {
-      return res.status(404).json({ ok: false, error: "payment_not_found" });
-    }
-
-    if (payment.status === "used") {
-      return res.status(409).json({ ok: false, error: "reference_already_used" });
-    }
-
-    if (payment.status !== "verified") {
-      return res.status(400).json({ ok: false, error: "payment_not_verified" });
-    }
 
     // قفل ذرّي لمنع التفعيل المزدوج عند ضغطتين متتاليتين
     const lockResult = await dbRun(
