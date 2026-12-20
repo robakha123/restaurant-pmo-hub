@@ -9,7 +9,37 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(__dirname));
+const verifiedPayments = new Set(); // قائمة الحوالات المؤكدة في الذاكرة (ممكن ربطها بملف JSON أو قاعدة بيانات)
 
+// 1. استقبال إشعار الحوالة من موبايلك / n8n
+app.post('/api/payments/incoming', express.json(), (req, res) => {
+  const { reference, text, secret } = req.body || {};
+  // حماية بسيطة حتى لا يبعث أحد طلب وهمي
+  if (secret !== 'YOUR_SECRET_KEY') {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+  const refToSave = String(reference || text || '').trim().toLowerCase();
+  if (refToSave) {
+    verifiedPayments.add(refToSave);
+  }
+  res.json({ ok: true, saved: refToSave });
+});
+
+// 2. التحقق التلقائي من المرجع من واجهة التطبيق
+app.get('/api/payments/verify', (req, res) => {
+  const ref = String(req.query.ref || '').trim().toLowerCase();
+  if (!ref) return res.json({ matched: false });
+
+  // يفحص إذا المرجع مطابق أو موجود ضمن نص إشعار حوالة وصلت
+  let matched = false;
+  for (const saved of verifiedPayments) {
+    if (saved === ref || saved.includes(ref)) {
+      matched = true;
+      break;
+    }
+  }
+  res.json({ matched });
+});
 // إعداد قاعدة البيانات في المجلد الدائم
 const dbPath = process.env.DB_PATH || path.join(__dirname, 'data', 'menupro.db');
 fs.mkdirSync(path.dirname(dbPath), { recursive: true });
