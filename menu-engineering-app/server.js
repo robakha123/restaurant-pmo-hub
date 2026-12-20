@@ -360,6 +360,220 @@ app.get('/admin', (req, res) => {
 </body>
 </html>`);
 });
+const Database = require("better-sqlite3");
+const payDb = new Database("./menupro.db");
+
+payDb.exec(`
+  CREATE TABLE IF NOT EXISTS payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reference_id TEXT UNIQUE NOT NULL,
+    source TEXT NOT NULL DEFAULT 'paypal',
+    status TEXT NOT NULL DEFAULT 'verified',
+    amount TEXT,
+    currency TEXT,
+    payer_email TEXT,
+    used_by_email TEXT,
+    raw_payload TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    used_at TEXT
+  )
+`);
+
+async function getPayPalAccessToken() {
+  const env = (process.env.PAYPAL_ENV || "sandbox").toLowerCase();
+  const baseUrl =
+    env === "live"
+      ? "https://api-m.paypal.com"
+      : "https://api-m.sandbox.paypal.com";
+
+  const clientId = process.env.PAYPAL_CLIENT_ID;
+  const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    throw new Error("Missing PAYPAL_CLIENT_ID or PAYPAL_CLIENT_SECRET");
+  }
+
+  const auth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+  const res = await fetch(`${baseUrl}/v1/oauth2/token`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${auth}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: "grant_type=client_credentials",
+  });
+
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`PayPal token error: ${res.status} ${txt}`);
+  }
+  const data = await res.json();
+  return { token: data.access_token, baseUrl };
+}
+
+async function verifyPayPalWebhookSignature(req) {
+  const webhookId = process.env.PAYPAL_WEBHOOK_ID;
+  if (!webhookId) return { ok: false, reason: "missing_webhook_id" };
+
+  const headers = req.headers;
+  const transmissionId = headers["paypal-transmission-id"];
+  const transmissionTime = headers["paypal-transmission-time"];
+  const certUrl = headers["paypal-cert-url"];
+  const authAlgo = headers["paypal-auth-algo"];
+  const transmissionSig = headers["paypal-transmission-sig"];
+
+  if (
+    !transmissionId ||
+    !transmissionTime ||
+    !certUrl ||
+    !authAlgo ||
+    !transmissionSig
+  ) {
+    return { ok: false, reason: "missing_signature_headers" };
+  }
+
+  const { token, baseUrl } = await getPayPalAccessToken();
+  const verifyRes = await fetch(
+    `${baseUrl}/v1/notifications/verify-webhook-signature`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        transmission_id: transmissionId,
+        transmission_time: transmissionTime,
+        cert_url: certUrl,
+        auth_algo: authAlgo,
+        transmission_sig: transmissionSig,
+        webhook_id: webhookId,
+        webhook_event: req.body,
+      }),
+    }
+  );
+
+  if (!verifyRes.ok) {
+    return { ok: false, reason: `verify_http_${verifyRes.status}` };
+  }
+
+  const verifyData = await verifyRes.json();
+  return {
+    ok: verifyData.verification_status === "SUCCESS",
+    reason: verifyData.verification_status,
+  };
+}
+
+app.post("/api/payments/paypal-webhook", async (req, res) => {
+  try {
+    const event = req.body || {};
+    const eventType = event.event_type;
+    const env = (process.env.PAYPAL_ENV || "sandbox").toLowerCase();
+
+    console.log("[PayPal Webhook] Received:", eventType, event.id);
+
+    const sigCheck = await verifyPayPalWebhookSignature(req);
+    const isSimulatorEvent =
+      env !== "live" && sigCheck.reason === "missing_signature_headers";
+
+    if (!sigCheck.ok && !isSimulatorEvent) {
+      console.warn("[PayPal Webhook] Signature failed:", sigCheck.reason);
+      return res.status(401).json({ ok: false, error: "invalid_signature" });
+    }
+
+    if (eventType === "PAYMENT.CAPTURE.COMPLETED") {
+      const resource = event.resource || {};
+      const referenceId =
+        resource.id ||
+        resource.supplementary_data?.related_ids?.order_id ||
+        event.id;
+      const amount = resource.amount?.value || null;
+      const currency = resource.amount?.currency_code || null;
+      const payerEmail = resource.payer?.email_address || null;
+
+      if (referenceId) {
+        payDb
+          .prepare(
+            `INSERT OR IGNORE INTO payments
+              (reference_id, source, status, amount, currency, payer_email, raw_payload)
+             VALUES (?, 'paypal', 'verified', ?, ?, ?, ?)`
+          )
+          .run(
+            String(referenceId).trim(),
+            amount,
+            currency,
+            payerEmail,
+            JSON.stringify(event)
+          );
+        console.log("[PayPal Webhook] Saved verified:", referenceId);
+      }
+    }
+
+    return res.status(200).json({ ok: true, simulator: isSimulatorEvent });
+  } catch (err) {
+    console.error("[PayPal Webhook] Error:", err);
+    return res.status(500).json({ ok: false, error: "webhook_error" });
+  }
+});
+
+app.post("/api/payments/verify", (req, res) => {
+  try {
+    const referenceId = String(req.body?.reference_id || "").trim();
+    const email = String(req.body?.email || "")
+      .trim()
+      .toLowerCase();
+
+    if (!referenceId) {
+      return res.status(400).json({ ok: false, error: "reference_required" });
+    }
+
+    const payment = payDb
+      .prepare(`SELECT * FROM payments WHERE reference_id = ?`)
+      .get(referenceId);
+
+    if (!payment) {
+      return res.status(404).json({ ok: false, error: "payment_not_found" });
+    }
+
+    if (payment.status === "used") {
+      return res
+        .status(409)
+        .json({ ok: false, error: "reference_already_used" });
+    }
+
+    if (payment.status !== "verified") {
+      return res
+        .status(400)
+        .json({ ok: false, error: "payment_not_verified" });
+    }
+
+    const lockResult = payDb
+      .prepare(
+        `UPDATE payments
+            SET status = 'used',
+                used_by_email = ?,
+                used_at = CURRENT_TIMESTAMP
+          WHERE reference_id = ? AND status = 'verified'`
+      )
+      .run(email || null, referenceId);
+
+    if (lockResult.changes === 0) {
+      return res
+        .status(409)
+        .json({ ok: false, error: "reference_already_used" });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      status: "activated",
+      reference_id: referenceId,
+      amount: payment.amount,
+      currency: payment.currency,
+    });
+  } catch (err) {
+    console.error("[Verify Payment] Error:", err);
+    return res.status(500).json({ ok: false, error: "verify_error" });
+  }
+});
 const sqlite3 = require("sqlite3").verbose();
 
 
