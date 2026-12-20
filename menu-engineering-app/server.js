@@ -360,7 +360,6 @@ app.get('/admin', (req, res) => {
 </body>
 </html>`);
 });
-const Database = require("better-sqlite3");
 const payDb = new Database("./menupro.db");
 
 payDb.exec(`
