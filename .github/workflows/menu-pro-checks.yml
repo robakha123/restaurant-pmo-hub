@@ -1,0 +1,20 @@
+name: Menu Pro syntax checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/paypal-live-hardening]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check server JavaScript syntax
+        run: node --check menu-engineering-app/server.js
+      - name: Check package manifest
+        run: node -e "JSON.parse(require('fs').readFileSync('menu-engineering-app/package.json', 'utf8'))"
