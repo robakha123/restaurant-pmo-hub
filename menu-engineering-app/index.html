@@ -2766,32 +2766,30 @@ if (document.getElementById('hero-avg-foodcost')) {
     }
   };
 
-  document.getElementById('confirm-cliq-pay-btn').onclick = function () {
+  document.getElementById('confirm-cliq-pay-btn').onclick = async function () {
+    const button = this;
     const ref = document.getElementById('cliq-ref-input').value.trim();
-    if (!ref) {
+    if (ref.length < 3) {
       showToast('يرجى إدخال اسم المحوّل أو رقم المرجع أولاً');
       return;
     }
-    const log = JSON.parse(localStorage.getItem('menupro_cliq_payments') || '[]');
-    log.push({
-      plan: planKey,
-      amount: selected.amount,
-      cliqNumber: '00962770237289',
-      senderRef: ref,
-      paidAt: new Date().toISOString()
-    });
-    localStorage.setItem('menupro_cliq_payments', JSON.stringify(log));
-
-    if (typeof currentUser === 'object' && currentUser) {
-      currentUser.plan = planKey;
+    button.disabled = true;
+    button.textContent = 'جارٍ إرسال الطلب...';
+    try {
+      const response = await fetch('/api/payments/cliq/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getAuthToken() },
+        body: JSON.stringify({ plan: planKey, sender_reference: ref })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'تعذر إرسال طلب التحويل');
+      modal.remove();
+      showToast('تم إرسال إثبات التحويل. ستتفعّل الباقة بعد مراجعة واستلام المبلغ.');
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = 'تأكيد الدفع عبر CliQ';
+      showToast(error.message || 'تعذر إرسال طلب التحويل');
     }
-    if (typeof state === 'object' && state) {
-      state.plan = planKey;
-      if (typeof saveState === 'function') saveState();
-    }
-    if (typeof renderAll === 'function') renderAll();
-    modal.remove();
-    showToast(`تم تأكيد الدفع وتفعيل ${selected.name}`);
   };
 };
     async function handlePayPalReturn() {
