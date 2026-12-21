@@ -366,10 +366,10 @@ app.get('/admin', (req, res) => {
       document.getElementById('cliq-empty').classList.toggle('hidden', rows.length > 0);
       document.getElementById('cliq-tbody').innerHTML = rows.map(r => `
         <tr>
-          <td class="py-3 px-2"><strong>${escapeHtml(r.restaurant_name)}</strong><div class="text-xs text-[#71717A]">${escapeHtml(r.email)}</div></td>
-          <td class="py-3 px-2">${escapeHtml(r.plan_key)}</td><td class="py-3 px-2" dir="ltr">${escapeHtml(r.amount_jod)} JOD</td>
-          <td class="py-3 px-2">${escapeHtml(r.sender_reference)}</td><td class="py-3 px-2 text-xs">${escapeHtml(r.created_at)}</td>
-          <td class="py-3 px-2"><button onclick="approveCliqRequest(${Number(r.id)}, this)" class="bg-[#166534] text-white rounded-lg px-3 py-2 text-xs font-bold">اعتماد بعد التحقق</button></td>
+          <td class="py-3 px-2"><strong>\${escapeHtml(r.restaurant_name)}</strong><div class="text-xs text-[#71717A]">\${escapeHtml(r.email)}</div></td>
+          <td class="py-3 px-2">\${escapeHtml(r.plan_key)}</td><td class="py-3 px-2" dir="ltr">\${escapeHtml(r.amount_jod)} JOD</td>
+          <td class="py-3 px-2">\${escapeHtml(r.sender_reference)}</td><td class="py-3 px-2 text-xs">\${escapeHtml(r.created_at)}</td>
+          <td class="py-3 px-2"><button onclick="approveCliqRequest(\${Number(r.id)}, this)" class="bg-[#166534] text-white rounded-lg px-3 py-2 text-xs font-bold">اعتماد بعد التحقق</button></td>
         </tr>`).join('');
     }
 
