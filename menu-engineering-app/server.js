@@ -310,10 +310,17 @@ app.get('/admin', (req, res) => {
         <tbody id="users-tbody" class="divide-y divide-[#E5E7EB]"></tbody>
       </table>
     </div>
+    <div id="cliq-box" class="hidden bg-white rounded-3xl p-5 border border-[#E5E7EB] shadow-sm overflow-x-auto space-y-3">
+      <div class="flex items-center justify-between gap-3"><h2 class="font-black">طلبات CliQ بانتظار المراجعة</h2><button onclick="loadCliqRequests()" class="text-xs font-bold border rounded-lg px-3 py-2">تحديث</button></div>
+      <p class="text-xs text-[#71717A]">تحقق من وصول المبلغ فعلياً قبل الاعتماد. الاعتماد يفعّل الباقة للمستخدم.</p>
+      <table class="w-full text-right text-sm"><thead><tr class="border-b text-xs text-[#52525B]"><th class="py-3 px-2">المطعم / البريد</th><th class="py-3 px-2">الباقة</th><th class="py-3 px-2">المبلغ</th><th class="py-3 px-2">مرجع التحويل</th><th class="py-3 px-2">التاريخ</th><th class="py-3 px-2">الإجراء</th></tr></thead><tbody id="cliq-tbody" class="divide-y"></tbody></table>
+      <p id="cliq-empty" class="hidden text-sm text-[#71717A] py-3">لا توجد طلبات معلّقة حالياً.</p>
+    </div>
   </div>
 
   <script>
     let adminKey = '';
+    function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
 
     async function loadUsers() {
       adminKey = document.getElementById('admin-key-input').value.trim();
@@ -330,6 +337,8 @@ app.get('/admin', (req, res) => {
       document.getElementById('login-box').classList.add('hidden');
       document.getElementById('users-box').classList.remove('hidden');
       document.getElementById('total-count').textContent = data.users.length + ' مطعم';
+      document.getElementById('cliq-box').classList.remove('hidden');
+      await loadCliqRequests();
 
       const labels = { free: 'مجانية', pro: 'الأعمال (Pro)', enterprise: 'المؤسسات (Enterprise)' };
       document.getElementById('users-tbody').innerHTML = data.users.map(u => \`
@@ -347,6 +356,30 @@ app.get('/admin', (req, res) => {
           </td>
         </tr>
       \`).join('');
+    }
+
+    async function loadCliqRequests() {
+      const res = await fetch('/api/admin/cliq/requests', { headers: { 'x-admin-key': adminKey } });
+      if (!res.ok) return;
+      const data = await res.json();
+      const rows = data.requests || [];
+      document.getElementById('cliq-empty').classList.toggle('hidden', rows.length > 0);
+      document.getElementById('cliq-tbody').innerHTML = rows.map(r => `
+        <tr>
+          <td class="py-3 px-2"><strong>${escapeHtml(r.restaurant_name)}</strong><div class="text-xs text-[#71717A]">${escapeHtml(r.email)}</div></td>
+          <td class="py-3 px-2">${escapeHtml(r.plan_key)}</td><td class="py-3 px-2" dir="ltr">${escapeHtml(r.amount_jod)} JOD</td>
+          <td class="py-3 px-2">${escapeHtml(r.sender_reference)}</td><td class="py-3 px-2 text-xs">${escapeHtml(r.created_at)}</td>
+          <td class="py-3 px-2"><button onclick="approveCliqRequest(${Number(r.id)}, this)" class="bg-[#166534] text-white rounded-lg px-3 py-2 text-xs font-bold">اعتماد بعد التحقق</button></td>
+        </tr>`).join('');
+    }
+
+    async function approveCliqRequest(id, button) {
+      if (!confirm('هل تحققت من وصول المبلغ فعلياً وتريد تفعيل الباقة؟')) return;
+      button.disabled = true;
+      const res = await fetch('/api/admin/cliq/requests/' + id + '/approve', { method: 'POST', headers: { 'x-admin-key': adminKey } });
+      if (!res.ok) { button.disabled = false; alert('تعذر اعتماد الطلب. حدّث الصفحة وحاول مجدداً.'); return; }
+      await loadCliqRequests();
+      await loadUsers();
     }
 
     async function changePlan(id, plan) {
