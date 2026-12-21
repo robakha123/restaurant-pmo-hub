@@ -32,19 +32,10 @@ app.post('/api/payments/incoming', express.json(), (req, res) => {
 });
 
 // 2. التحقق التلقائي من المرجع من واجهة التطبيق
-app.get('/api/payments/verify', (req, res) => {
-  const ref = String(req.query.ref || '').trim().toLowerCase();
-  if (!ref) return res.json({ matched: false });
-
-  // يفحص إذا المرجع مطابق أو موجود ضمن نص إشعار حوالة وصلت
-  let matched = false;
-  for (const saved of verifiedPayments) {
-    if (saved === ref || saved.includes(ref)) {
-      matched = true;
-      break;
-    }
-  }
-  res.json({ matched });
+app.get('/api/payments/verify', (_req, res) => {
+  // Legacy public reference matching relied on in-memory, unsigned notification text.
+  // Disable it: CliQ payments now require an authenticated request and manual review.
+  return res.status(410).json({ matched: false, error: 'legacy_verification_disabled' });
 });
 // إعداد قاعدة البيانات في المجلد الدائم
 const dbPath = process.env.DB_PATH || path.join(__dirname, 'data', 'menupro.db');
