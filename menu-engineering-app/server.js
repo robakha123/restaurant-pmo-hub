@@ -7,15 +7,21 @@ const fs = require('fs');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '5mb', verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } }));
 app.use(express.static(__dirname));
 const verifiedPayments = new Set(); // قائمة الحوالات المؤكدة في الذاكرة (ممكن ربطها بملف JSON أو قاعدة بيانات)
 
 // 1. استقبال إشعار الحوالة من موبايلك / n8n
 app.post('/api/payments/incoming', express.json(), (req, res) => {
   const { reference, text, secret } = req.body || {};
-  // حماية بسيطة حتى لا يبعث أحد طلب وهمي
-  if (secret !== 'YOUR_SECRET_KEY') {
+  // This integration is disabled unless a real secret is configured in the deployment environment.
+  const expectedSecret = process.env.PAYMENTS_INCOMING_SECRET || '';
+  if (!expectedSecret) {
+    return res.status(503).json({ ok: false, error: 'incoming_payments_not_configured' });
+  }
+  const supplied = Buffer.from(String(secret || ''));
+  const expected = Buffer.from(expectedSecret);
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
     return res.status(401).json({ ok: false, error: 'Unauthorized' });
   }
   const refToSave = String(reference || text || '').trim().toLowerCase();
@@ -245,10 +251,14 @@ app.get('/api/admin/consultations', (req, res) => {
 // =========================================================
 // ADMIN PANEL (لوحة تحكم الإدارة)
 // =========================================================
-const ADMIN_KEY = process.env.ADMIN_KEY || 'ApexAdmin2026';
+const ADMIN_KEY = process.env.ADMIN_KEY || '';
 
 function isAdmin(req) {
-  return req.headers['x-admin-key'] === ADMIN_KEY;
+  const supplied = req.headers['x-admin-key'];
+  if (!ADMIN_KEY || typeof supplied !== 'string') return false;
+  const suppliedBuffer = Buffer.from(supplied);
+  const expectedBuffer = Buffer.from(ADMIN_KEY);
+  return suppliedBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(suppliedBuffer, expectedBuffer);
 }
 
 app.get('/api/admin/users', (req, res) => {
@@ -360,7 +370,7 @@ app.get('/admin', (req, res) => {
 </body>
 </html>`);
 });
-const payDb = new Database("./menupro.db");
+const payDb = db;
 
 payDb.exec(`
   CREATE TABLE IF NOT EXISTS payments (
@@ -466,15 +476,10 @@ app.post("/api/payments/paypal-webhook", async (req, res) => {
   try {
     const event = req.body || {};
     const eventType = event.event_type;
-    const env = (process.env.PAYPAL_ENV || "sandbox").toLowerCase();
-
     console.log("[PayPal Webhook] Received:", eventType, event.id);
 
     const sigCheck = await verifyPayPalWebhookSignature(req);
-    const isSimulatorEvent =
-      env !== "live" && sigCheck.reason === "missing_signature_headers";
-
-    if (!sigCheck.ok && !isSimulatorEvent) {
+    if (!sigCheck.ok) {
       console.warn("[PayPal Webhook] Signature failed:", sigCheck.reason);
       return res.status(401).json({ ok: false, error: "invalid_signature" });
     }
@@ -507,7 +512,7 @@ app.post("/api/payments/paypal-webhook", async (req, res) => {
       }
     }
 
-    return res.status(200).json({ ok: true, simulator: isSimulatorEvent });
+    return res.status(200).json({ ok: true });
   } catch (err) {
     console.error("[PayPal Webhook] Error:", err);
     return res.status(500).json({ ok: false, error: "webhook_error" });
@@ -577,108 +582,6 @@ app.post("/api/payments/verify", (req, res) => {
 
 
 
-// 2) التقاط rawBody قبل express.json() للتحقق من توقيع PayPal
-app.use(
-  express.json({
-    verify: (req, _res, buf) => {
-      req.rawBody = buf.toString("utf8");
-    },
-  })
-);
-
-// مساعد: جلب Access Token من PayPal
-async function getPayPalAccessToken() {
-  const env = (process.env.PAYPAL_ENV || "sandbox").toLowerCase();
-  const baseUrl =
-    env === "live"
-      ? "https://api-m.paypal.com"
-      : "https://api-m.sandbox.paypal.com";
-
-  const clientId = process.env.PAYPAL_CLIENT_ID;
-  const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    throw new Error("Missing PAYPAL_CLIENT_ID or PAYPAL_CLIENT_SECRET");
-  }
-
-  const auth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
-  const res = await fetch(`${baseUrl}/v1/oauth2/token`, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${auth}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials",
-  });
-
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`PayPal token error: ${res.status} ${txt}`);
-  }
-  const data = await res.json();
-  return { token: data.access_token, baseUrl };
-}
-
-// مساعد: التحقق من توقيع Webhook عبر PayPal API
-async function verifyPayPalWebhookSignature(req) {
-  const webhookId = process.env.PAYPAL_WEBHOOK_ID;
-  if (!webhookId) return { ok: false, reason: "missing_webhook_id" };
-
-  const headers = req.headers;
-  const transmissionId = headers["paypal-transmission-id"];
-  const transmissionTime = headers["paypal-transmission-time"];
-  const certUrl = headers["paypal-cert-url"];
-  const authAlgo = headers["paypal-auth-algo"];
-  const transmissionSig = headers["paypal-transmission-sig"];
-
-  // أحداث Webhook Simulator غالباً لا تحمل ترويسات توقيع كاملة
-  if (
-    !transmissionId ||
-    !transmissionTime ||
-    !certUrl ||
-    !authAlgo ||
-    !transmissionSig
-  ) {
-    return { ok: false, reason: "missing_signature_headers" };
-  }
-
-  const { token, baseUrl } = await getPayPalAccessToken();
-  const verifyRes = await fetch(
-    `${baseUrl}/v1/notifications/verify-webhook-signature`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        transmission_id: transmissionId,
-        transmission_time: transmissionTime,
-        cert_url: certUrl,
-        auth_algo: authAlgo,
-        transmission_sig: transmissionSig,
-        webhook_id: webhookId,
-        webhook_event: req.body,
-      }),
-    }
-  );
-
-  if (!verifyRes.ok) {
-    return { ok: false, reason: `verify_http_${verifyRes.status}` };
-  }
-
-  const verifyData = await verifyRes.json();
-  return {
-    ok: verifyData.verification_status === "SUCCESS",
-    reason: verifyData.verification_status,
-  };
-}
-
-
-
-
-
-   
- 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
