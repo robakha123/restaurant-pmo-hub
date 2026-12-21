@@ -1283,7 +1283,7 @@ function openCliqPaymentModal(planKey) {
   modal.innerHTML = `
     <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 text-right shadow-2xl" dir="rtl">
       <div class="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
-        <h3 class="text-lg font-black text-[#18181B]">الدفع عبر CliQ</h3>
+        <h3 class="text-lg font-black text-[#18181B]">اختر طريقة الدفع</h3>
         <button type="button" onclick="document.getElementById('cliq-payment-modal').remove()" class="w-8 h-8 rounded-full bg-[#F7F7F8] flex items-center justify-center text-sm font-bold">✕</button>
       </div>
 
@@ -1305,34 +1305,63 @@ function openCliqPaymentModal(planKey) {
         <input id="cliq-sender-ref" type="text" placeholder="مثال: مطعم الشام / مرجع 12345" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:border-[#8E110B]" />
       </div>
 
-      <button type="button" id="confirm-cliq-btn" class="btn-primary w-full py-3 rounded-2xl text-xs font-extrabold">تأكيد التحويل وتفعيل الباقة</button>
+      <button type="button" id="start-paypal-pay-btn" class="w-full py-3 rounded-2xl text-xs font-extrabold bg-[#FFC439] text-[#111827]">الدفع الآمن عبر PayPal بالدولار</button>
+      <p class="text-[11px] text-[#71717A] text-center">سيتم تفعيل الباقة بعد تأكيد PayPal استلام الدفعة.</p>
+      <div class="text-center text-[11px] text-[#A1A1AA]">أو الدفع عبر CliQ</div>
+      <button type="button" id="confirm-cliq-btn" class="btn-primary w-full py-3 rounded-2xl text-xs font-extrabold">إرسال إثبات التحويل للمراجعة</button>
     </div>
   `;
   document.body.appendChild(modal);
+
+  document.getElementById('start-paypal-pay-btn').onclick = async function () {
+    const button = this;
+    button.disabled = true;
+    button.textContent = 'جارٍ تحويلك إلى PayPal...';
+    try {
+      const response = await fetch('/api/payments/paypal/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getAuthToken() },
+        body: JSON.stringify({ plan: planKey })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.approval_url) throw new Error(result.error || 'تعذر إنشاء طلب الدفع');
+      window.location.assign(result.approval_url);
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = 'الدفع الآمن عبر PayPal بالدولار';
+      showToast(error.message || 'تعذر بدء الدفع عبر PayPal');
+    }
+  };
 
   document.getElementById('copy-cliq-btn').onclick = function () {
     navigator.clipboard?.writeText('00962770237289');
     showToast('تم نسخ رقم CliQ: 00962770237289');
   };
 
-  document.getElementById('confirm-cliq-btn').onclick = function () {
+  document.getElementById('confirm-cliq-btn').onclick = async function () {
+    const button = this;
     const ref = document.getElementById('cliq-sender-ref').value.trim();
-    if (!ref) {
+    if (ref.length < 3) {
       showToast('يرجى إدخال اسم الحساب المحوّل منه أو رقم المرجع');
       return;
     }
-    const payments = JSON.parse(localStorage.getItem('menupro_cliq_payments') || '[]');
-    payments.push({
-      plan: planKey,
-      amount: selected.amount,
-      cliqTarget: '00962770237289',
-      senderRef: ref,
-      status: 'submitted',
-      createdAt: new Date().toISOString()
-    });
-    localStorage.setItem('menupro_cliq_payments', JSON.stringify(payments));
-    modal.remove();
-    applyPlanSwitch(planKey);
+    button.disabled = true;
+    button.textContent = 'جارٍ إرسال الطلب...';
+    try {
+      const response = await fetch('/api/payments/cliq/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getAuthToken() },
+        body: JSON.stringify({ plan: planKey, sender_reference: ref })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'تعذر إرسال طلب التحويل');
+      modal.remove();
+      showToast('تم إرسال إثبات التحويل. ستتفعّل الباقة بعد مراجعة واستلام المبلغ.');
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = 'إرسال إثبات التحويل للمراجعة';
+      showToast(error.message || 'تعذر إرسال طلب التحويل');
+    }
   };
 }
 
@@ -2682,7 +2711,7 @@ if (document.getElementById('hero-avg-foodcost')) {
   modal.innerHTML = `
     <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 text-right shadow-2xl" dir="rtl">
       <div class="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
-        <h3 class="text-lg font-black text-[#18181B]">إجراءات الدفع عبر CliQ</h3>
+        <h3 class="text-lg font-black text-[#18181B]">اختر طريقة الدفع</h3>
         <button type="button" onclick="document.getElementById('cliq-payment-modal').remove()" class="w-8 h-8 rounded-full bg-[#F7F7F8] flex items-center justify-center text-sm font-bold">✕</button>
       </div>
 
@@ -2704,7 +2733,10 @@ if (document.getElementById('hero-avg-foodcost')) {
         <input id="cliq-ref-input" type="text" placeholder="أدخل اسم الحساب أو رقم المرجع بعد التحويل" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:border-[#8E110B]" />
       </div>
 
-      <button type="button" id="confirm-cliq-pay-btn" class="btn-primary w-full py-3 rounded-2xl text-xs font-extrabold">تأكيد الدفع وتفعيل الباقة</button>
+      <button type="button" id="start-paypal-pay-btn" class="w-full py-3 rounded-2xl text-xs font-extrabold bg-[#FFC439] text-[#111827]">الدفع الآمن عبر PayPal بالدولار</button>
+      <p class="text-[11px] text-[#71717A] text-center">سيتم تحويلك إلى PayPal لإتمام الدفع. تتفعّل الباقة بعد تأكيد الدفع فقط.</p>
+      <div class="text-center text-[11px] text-[#A1A1AA]">أو الدفع عبر CliQ</div>
+      <button type="button" id="confirm-cliq-pay-btn" class="btn-primary w-full py-3 rounded-2xl text-xs font-extrabold">تأكيد الدفع عبر CliQ</button>
     </div>
   `;
   document.body.appendChild(modal);
@@ -2714,38 +2746,96 @@ if (document.getElementById('hero-avg-foodcost')) {
     showToast('تم نسخ رقم CliQ: 00962770237289');
   };
 
-  document.getElementById('confirm-cliq-pay-btn').onclick = function () {
+  document.getElementById('start-paypal-pay-btn').onclick = async function () {
+    const button = this;
+    button.disabled = true;
+    button.textContent = 'جارٍ تحويلك إلى PayPal...';
+    try {
+      const response = await fetch('/api/payments/paypal/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getAuthToken() },
+        body: JSON.stringify({ plan: planKey })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.approval_url) throw new Error(result.error || 'تعذر إنشاء طلب الدفع');
+      window.location.assign(result.approval_url);
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = 'الدفع الآمن عبر PayPal بالدولار';
+      showToast(error.message || 'تعذر بدء الدفع عبر PayPal');
+    }
+  };
+
+  document.getElementById('confirm-cliq-pay-btn').onclick = async function () {
+    const button = this;
     const ref = document.getElementById('cliq-ref-input').value.trim();
-    if (!ref) {
+    if (ref.length < 3) {
       showToast('يرجى إدخال اسم المحوّل أو رقم المرجع أولاً');
       return;
     }
-    const log = JSON.parse(localStorage.getItem('menupro_cliq_payments') || '[]');
-    log.push({
-      plan: planKey,
-      amount: selected.amount,
-      cliqNumber: '00962770237289',
-      senderRef: ref,
-      paidAt: new Date().toISOString()
-    });
-    localStorage.setItem('menupro_cliq_payments', JSON.stringify(log));
-
-    if (typeof currentUser === 'object' && currentUser) {
-      currentUser.plan = planKey;
+    button.disabled = true;
+    button.textContent = 'جارٍ إرسال الطلب...';
+    try {
+      const response = await fetch('/api/payments/cliq/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getAuthToken() },
+        body: JSON.stringify({ plan: planKey, sender_reference: ref })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'تعذر إرسال طلب التحويل');
+      modal.remove();
+      showToast('تم إرسال إثبات التحويل. ستتفعّل الباقة بعد مراجعة واستلام المبلغ.');
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = 'تأكيد الدفع عبر CliQ';
+      showToast(error.message || 'تعذر إرسال طلب التحويل');
     }
-    if (typeof state === 'object' && state) {
-      state.plan = planKey;
-      if (typeof saveState === 'function') saveState();
-    }
-    if (typeof renderAll === 'function') renderAll();
-    modal.remove();
-    showToast(`تم تأكيد الدفع وتفعيل ${selected.name}`);
   };
 };
+    async function handlePayPalReturn() {
+      const params = new URLSearchParams(window.location.search);
+      const result = params.get('paypal');
+      if (result === 'cancel') {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        showToast('تم إلغاء الدفع ولم يتم تغيير باقتك.');
+        return;
+      }
+      if (result !== 'success') return;
+      const orderId = params.get('token');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      if (!orderId || !getAuthToken()) {
+        showToast('تعذر استكمال الدفع. سجّل الدخول ثم تواصل مع الدعم قبل إعادة المحاولة.');
+        return;
+      }
+      try {
+        const response = await fetch('/api/payments/paypal/capture-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getAuthToken() },
+          body: JSON.stringify({ order_id: orderId })
+        });
+        const resultData = await response.json();
+        if (!response.ok || !resultData.ok) throw new Error(resultData.error || 'capture_failed');
+        const me = await fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + getAuthToken() } });
+        if (me.ok) {
+          const data = await me.json();
+          currentUser = data.user;
+          if (typeof state === 'object' && state) {
+            state.plan = data.user.plan || 'free';
+            if (typeof saveState === 'function') saveState();
+          }
+        }
+        showToast('تم تأكيد الدفع وتفعيل باقتك بنجاح عبر PayPal.');
+      } catch (error) {
+        console.error('[PayPal return]', error);
+        showToast('لم نتمكن من تأكيد الدفع تلقائياً. لا تعِد الدفع قبل مراجعة الدعم.');
+      }
+    }
+
     const _origLoadAuth = loadAuthenticatedApp;
     loadAuthenticatedApp = async function() {
       await _origLoadAuth();
       enforceRealSubscription();
+      await handlePayPalReturn();
       renderAll();
     };
     </script>

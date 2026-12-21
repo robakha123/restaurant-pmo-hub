@@ -7,15 +7,21 @@ const fs = require('fs');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '5mb', verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } }));
 app.use(express.static(__dirname));
 const verifiedPayments = new Set(); // قائمة الحوالات المؤكدة في الذاكرة (ممكن ربطها بملف JSON أو قاعدة بيانات)
 
 // 1. استقبال إشعار الحوالة من موبايلك / n8n
 app.post('/api/payments/incoming', express.json(), (req, res) => {
   const { reference, text, secret } = req.body || {};
-  // حماية بسيطة حتى لا يبعث أحد طلب وهمي
-  if (secret !== 'YOUR_SECRET_KEY') {
+  // This integration is disabled unless a real secret is configured in the deployment environment.
+  const expectedSecret = process.env.PAYMENTS_INCOMING_SECRET || '';
+  if (!expectedSecret) {
+    return res.status(503).json({ ok: false, error: 'incoming_payments_not_configured' });
+  }
+  const supplied = Buffer.from(String(secret || ''));
+  const expected = Buffer.from(expectedSecret);
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
     return res.status(401).json({ ok: false, error: 'Unauthorized' });
   }
   const refToSave = String(reference || text || '').trim().toLowerCase();
@@ -26,19 +32,10 @@ app.post('/api/payments/incoming', express.json(), (req, res) => {
 });
 
 // 2. التحقق التلقائي من المرجع من واجهة التطبيق
-app.get('/api/payments/verify', (req, res) => {
-  const ref = String(req.query.ref || '').trim().toLowerCase();
-  if (!ref) return res.json({ matched: false });
-
-  // يفحص إذا المرجع مطابق أو موجود ضمن نص إشعار حوالة وصلت
-  let matched = false;
-  for (const saved of verifiedPayments) {
-    if (saved === ref || saved.includes(ref)) {
-      matched = true;
-      break;
-    }
-  }
-  res.json({ matched });
+app.get('/api/payments/verify', (_req, res) => {
+  // Legacy public reference matching relied on in-memory, unsigned notification text.
+  // Disable it: CliQ payments now require an authenticated request and manual review.
+  return res.status(410).json({ matched: false, error: 'legacy_verification_disabled' });
 });
 // إعداد قاعدة البيانات في المجلد الدائم
 const dbPath = process.env.DB_PATH || path.join(__dirname, 'data', 'menupro.db');
@@ -245,10 +242,14 @@ app.get('/api/admin/consultations', (req, res) => {
 // =========================================================
 // ADMIN PANEL (لوحة تحكم الإدارة)
 // =========================================================
-const ADMIN_KEY = process.env.ADMIN_KEY || 'ApexAdmin2026';
+const ADMIN_KEY = process.env.ADMIN_KEY || '';
 
 function isAdmin(req) {
-  return req.headers['x-admin-key'] === ADMIN_KEY;
+  const supplied = req.headers['x-admin-key'];
+  if (!ADMIN_KEY || typeof supplied !== 'string') return false;
+  const suppliedBuffer = Buffer.from(supplied);
+  const expectedBuffer = Buffer.from(ADMIN_KEY);
+  return suppliedBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(suppliedBuffer, expectedBuffer);
 }
 
 app.get('/api/admin/users', (req, res) => {
@@ -309,10 +310,17 @@ app.get('/admin', (req, res) => {
         <tbody id="users-tbody" class="divide-y divide-[#E5E7EB]"></tbody>
       </table>
     </div>
+    <div id="cliq-box" class="hidden bg-white rounded-3xl p-5 border border-[#E5E7EB] shadow-sm overflow-x-auto space-y-3">
+      <div class="flex items-center justify-between gap-3"><h2 class="font-black">طلبات CliQ بانتظار المراجعة</h2><button onclick="loadCliqRequests()" class="text-xs font-bold border rounded-lg px-3 py-2">تحديث</button></div>
+      <p class="text-xs text-[#71717A]">تحقق من وصول المبلغ فعلياً قبل الاعتماد. الاعتماد يفعّل الباقة للمستخدم.</p>
+      <table class="w-full text-right text-sm"><thead><tr class="border-b text-xs text-[#52525B]"><th class="py-3 px-2">المطعم / البريد</th><th class="py-3 px-2">الباقة</th><th class="py-3 px-2">المبلغ</th><th class="py-3 px-2">مرجع التحويل</th><th class="py-3 px-2">التاريخ</th><th class="py-3 px-2">الإجراء</th></tr></thead><tbody id="cliq-tbody" class="divide-y"></tbody></table>
+      <p id="cliq-empty" class="hidden text-sm text-[#71717A] py-3">لا توجد طلبات معلّقة حالياً.</p>
+    </div>
   </div>
 
   <script>
     let adminKey = '';
+    function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
 
     async function loadUsers() {
       adminKey = document.getElementById('admin-key-input').value.trim();
@@ -329,6 +337,8 @@ app.get('/admin', (req, res) => {
       document.getElementById('login-box').classList.add('hidden');
       document.getElementById('users-box').classList.remove('hidden');
       document.getElementById('total-count').textContent = data.users.length + ' مطعم';
+      document.getElementById('cliq-box').classList.remove('hidden');
+      await loadCliqRequests();
 
       const labels = { free: 'مجانية', pro: 'الأعمال (Pro)', enterprise: 'المؤسسات (Enterprise)' };
       document.getElementById('users-tbody').innerHTML = data.users.map(u => \`
@@ -348,6 +358,30 @@ app.get('/admin', (req, res) => {
       \`).join('');
     }
 
+    async function loadCliqRequests() {
+      const res = await fetch('/api/admin/cliq/requests', { headers: { 'x-admin-key': adminKey } });
+      if (!res.ok) return;
+      const data = await res.json();
+      const rows = data.requests || [];
+      document.getElementById('cliq-empty').classList.toggle('hidden', rows.length > 0);
+      document.getElementById('cliq-tbody').innerHTML = rows.map(r => \`
+        <tr>
+          <td class="py-3 px-2"><strong>\${escapeHtml(r.restaurant_name)}</strong><div class="text-xs text-[#71717A]">\${escapeHtml(r.email)}</div></td>
+          <td class="py-3 px-2">\${escapeHtml(r.plan_key)}</td><td class="py-3 px-2" dir="ltr">\${escapeHtml(r.amount_jod)} JOD</td>
+          <td class="py-3 px-2">\${escapeHtml(r.sender_reference)}</td><td class="py-3 px-2 text-xs">\${escapeHtml(r.created_at)}</td>
+          <td class="py-3 px-2"><button onclick="approveCliqRequest(\${Number(r.id)}, this)" class="bg-[#166534] text-white rounded-lg px-3 py-2 text-xs font-bold">اعتماد بعد التحقق</button></td>
+        </tr>\`).join('');
+    }
+
+    async function approveCliqRequest(id, button) {
+      if (!confirm('هل تحققت من وصول المبلغ فعلياً وتريد تفعيل الباقة؟')) return;
+      button.disabled = true;
+      const res = await fetch('/api/admin/cliq/requests/' + id + '/approve', { method: 'POST', headers: { 'x-admin-key': adminKey } });
+      if (!res.ok) { button.disabled = false; alert('تعذر اعتماد الطلب. حدّث الصفحة وحاول مجدداً.'); return; }
+      await loadCliqRequests();
+      await loadUsers();
+    }
+
     async function changePlan(id, plan) {
       await fetch('/api/admin/users/' + id + '/plan', {
         method: 'POST',
@@ -360,7 +394,7 @@ app.get('/admin', (req, res) => {
 </body>
 </html>`);
 });
-const payDb = new Database("./menupro.db");
+const payDb = db;
 
 payDb.exec(`
   CREATE TABLE IF NOT EXISTS payments (
@@ -377,18 +411,43 @@ payDb.exec(`
     used_at TEXT
   )
 `);
+const existingPaymentColumns = new Set(payDb.prepare('PRAGMA table_info(payments)').all().map(row => row.name));
+if (!existingPaymentColumns.has('user_id')) payDb.exec('ALTER TABLE payments ADD COLUMN user_id INTEGER');
+if (!existingPaymentColumns.has('plan_key')) payDb.exec('ALTER TABLE payments ADD COLUMN plan_key TEXT');
+
+payDb.exec(`
+  CREATE TABLE IF NOT EXISTS cliq_payment_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    plan_key TEXT NOT NULL,
+    amount_jod TEXT NOT NULL,
+    sender_reference TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    reviewed_by TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )
+`);
+
+
 
 async function getPayPalAccessToken() {
-  const env = (process.env.PAYPAL_ENV || "sandbox").toLowerCase();
-  const baseUrl =
-    env === "live"
-      ? "https://api-m.paypal.com"
-      : "https://api-m.sandbox.paypal.com";
+  const env = String(process.env.PAYPAL_ENV || "").trim().toLowerCase();
+  if (env !== "live" && env !== "sandbox") {
+    throw new Error("PAYPAL_ENV must be explicitly set to live or sandbox");
+  }
+  const baseUrl = env === "live"
+    ? "https://api-m.paypal.com"
+    : "https://api-m.sandbox.paypal.com";
 
-  const clientId = process.env.PAYPAL_CLIENT_ID;
-  const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
+  const clientId = String(process.env.PAYPAL_CLIENT_ID || "").trim();
+  const clientSecret = String(process.env.PAYPAL_CLIENT_SECRET || "").trim();
   if (!clientId || !clientSecret) {
     throw new Error("Missing PAYPAL_CLIENT_ID or PAYPAL_CLIENT_SECRET");
+  }
+  if (env === "live" && !String(process.env.PAYPAL_WEBHOOK_ID || "").trim()) {
+    throw new Error("PAYPAL_WEBHOOK_ID is required when PAYPAL_ENV=live");
   }
 
   const auth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
@@ -462,52 +521,219 @@ async function verifyPayPalWebhookSignature(req) {
   };
 }
 
+// Prices are fixed on the server. JOD display prices are converted to a USD checkout amount.
+const PAYPAL_PLAN_PRICES_USD = Object.freeze({ pro: '10.01', enterprise: '15.02' });
+
+
+app.post('/api/payments/cliq/submit', (req, res) => {
+  try {
+    const user = getAuthUser(req);
+    if (!user) return res.status(401).json({ ok: false, error: 'authentication_required' });
+    const planKey = String(req.body?.plan || '');
+    const senderReference = String(req.body?.sender_reference || '').trim().slice(0, 160);
+    const prices = { pro: '7.10', enterprise: '10.65' };
+    if (!prices[planKey]) return res.status(400).json({ ok: false, error: 'invalid_plan' });
+    if (senderReference.length < 3) return res.status(400).json({ ok: false, error: 'invalid_sender_reference' });
+    const result = db.prepare(`
+      INSERT INTO cliq_payment_requests (user_id, plan_key, amount_jod, sender_reference)
+      VALUES (?, ?, ?, ?)
+    `).run(user.id, planKey, prices[planKey], senderReference);
+    return res.status(201).json({ ok: true, request_id: result.lastInsertRowid, status: 'pending_review' });
+  } catch (error) {
+    console.error('[CliQ submit]', error);
+    return res.status(500).json({ ok: false, error: 'cliq_submission_failed' });
+  }
+});
+
+app.get('/api/admin/cliq/requests', (req, res) => {
+  if (!isAdmin(req)) return res.status(403).json({ error: 'غير مصرح' });
+  const requests = db.prepare(`
+    SELECT r.id, r.plan_key, r.amount_jod, r.sender_reference, r.status, r.created_at,
+           u.email, u.restaurant_name
+      FROM cliq_payment_requests r JOIN users u ON u.id = r.user_id
+     WHERE r.status = 'pending'
+     ORDER BY r.created_at ASC
+  `).all();
+  res.json({ requests });
+});
+
+app.post('/api/admin/cliq/requests/:id/approve', (req, res) => {
+  if (!isAdmin(req)) return res.status(403).json({ error: 'غير مصرح' });
+  const requestId = Number(req.params.id);
+  if (!Number.isSafeInteger(requestId) || requestId <= 0) return res.status(400).json({ error: 'طلب غير صالح' });
+  try {
+    const approve = db.transaction(() => {
+      const request = db.prepare("SELECT * FROM cliq_payment_requests WHERE id = ? AND status = 'pending'").get(requestId);
+      if (!request) return false;
+      db.prepare('UPDATE users SET plan = ? WHERE id = ?').run(request.plan_key, request.user_id);
+      db.prepare("UPDATE cliq_payment_requests SET status = 'approved', reviewed_by = 'admin', reviewed_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'").run(requestId);
+      return true;
+    });
+    if (!approve()) return res.status(404).json({ error: 'الطلب غير موجود أو تمت مراجعته' });
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error('[CliQ approve]', error);
+    return res.status(500).json({ error: 'تعذر اعتماد الطلب' });
+  }
+});
+
+app.post('/api/payments/paypal/create-order', async (req, res) => {
+  try {
+    const user = getAuthUser(req);
+    if (!user) return res.status(401).json({ ok: false, error: 'authentication_required' });
+    const planKey = String(req.body?.plan || '');
+    const amount = PAYPAL_PLAN_PRICES_USD[planKey];
+    if (!amount) return res.status(400).json({ ok: false, error: 'invalid_plan' });
+    if (user.plan === planKey) return res.status(409).json({ ok: false, error: 'plan_already_active' });
+
+    const { token, baseUrl } = await getPayPalAccessToken();
+    const paypalResponse = await fetch(`${baseUrl}/v2/checkout/orders`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'PayPal-Request-Id': crypto.randomUUID()
+      },
+      body: JSON.stringify({
+        intent: 'CAPTURE',
+        purchase_units: [{
+          reference_id: String(user.id),
+          custom_id: `${user.id}:${planKey}`,
+          description: `Menu Pro ${planKey} subscription`,
+          amount: { currency_code: 'USD', value: amount }
+        }],
+        application_context: {
+          brand_name: 'Menu Pro',
+          user_action: 'PAY_NOW',
+          return_url: 'https://menupro.getmenupro.com/?paypal=success',
+          cancel_url: 'https://menupro.getmenupro.com/?paypal=cancel'
+        }
+      })
+    });
+    const order = await paypalResponse.json();
+    if (!paypalResponse.ok) {
+      console.error('[PayPal create order]', paypalResponse.status, order);
+      return res.status(502).json({ ok: false, error: 'paypal_order_creation_failed' });
+    }
+    const approval = (order.links || []).find(link => link.rel === 'approve');
+    if (!order.id || !approval?.href) return res.status(502).json({ ok: false, error: 'paypal_approval_link_missing' });
+
+    payDb.prepare(`
+      INSERT INTO payments (reference_id, source, status, amount, currency, user_id, plan_key, raw_payload)
+      VALUES (?, 'paypal', 'pending', ?, 'USD', ?, ?, ?)
+      ON CONFLICT(reference_id) DO NOTHING
+    `).run(order.id, amount, user.id, planKey, JSON.stringify({ order_id: order.id }));
+    return res.json({ ok: true, approval_url: approval.href, order_id: order.id });
+  } catch (error) {
+    console.error('[PayPal create order]', error);
+    return res.status(500).json({ ok: false, error: 'order_creation_error' });
+  }
+});
+
+app.post('/api/payments/paypal/capture-order', async (req, res) => {
+  try {
+    const user = getAuthUser(req);
+    if (!user) return res.status(401).json({ ok: false, error: 'authentication_required' });
+    const orderId = String(req.body?.order_id || '').trim();
+    if (!orderId || orderId.length > 128) return res.status(400).json({ ok: false, error: 'invalid_order_id' });
+
+    const payment = payDb.prepare(
+      "SELECT * FROM payments WHERE reference_id = ? AND source = 'paypal' AND user_id = ?"
+    ).get(orderId, user.id);
+    if (!payment) return res.status(404).json({ ok: false, error: 'payment_order_not_found' });
+    if (payment.status === 'completed') {
+      return res.json({ ok: true, status: 'activated', plan: payment.plan_key, already_captured: true });
+    }
+    if (payment.status !== 'pending') return res.status(409).json({ ok: false, error: 'payment_not_pending' });
+
+    const { token, baseUrl } = await getPayPalAccessToken();
+    const captureResponse = await fetch(`${baseUrl}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'PayPal-Request-Id': `menu-pro-capture-${orderId}`
+      },
+      body: '{}'
+    });
+    const capture = await captureResponse.json();
+    if (!captureResponse.ok) {
+      // PayPal may report that the order was already captured; never activate based on this error alone.
+      console.error('[PayPal capture]', captureResponse.status, capture);
+      return res.status(502).json({ ok: false, error: 'paypal_capture_failed' });
+    }
+
+    const unit = capture.purchase_units?.[0];
+    const captureInfo = unit?.payments?.captures?.[0];
+    const expectedCustomId = `${user.id}:${payment.plan_key}`;
+    if (capture.status !== 'COMPLETED' || captureInfo?.status !== 'COMPLETED' ||
+        unit?.custom_id !== expectedCustomId ||
+        captureInfo?.amount?.currency_code !== 'USD' ||
+        captureInfo?.amount?.value !== payment.amount) {
+      return res.status(400).json({ ok: false, error: 'payment_details_mismatch' });
+    }
+
+    const activate = db.transaction(() => {
+      const updated = payDb.prepare(`
+        UPDATE payments
+           SET status = 'completed', payer_email = ?, raw_payload = ?, used_by_email = ?, used_at = CURRENT_TIMESTAMP
+         WHERE reference_id = ? AND user_id = ? AND status = 'pending'
+      `).run(capture.payer?.email_address || null, JSON.stringify(capture), user.email, orderId, user.id);
+      if (updated.changes !== 1) throw new Error('payment_already_processed');
+      db.prepare('UPDATE users SET plan = ? WHERE id = ?').run(payment.plan_key, user.id);
+    });
+    activate();
+    return res.json({ ok: true, status: 'activated', plan: payment.plan_key, amount: payment.amount, currency: 'USD' });
+  } catch (error) {
+    console.error('[PayPal capture order]', error);
+    return res.status(500).json({ ok: false, error: 'capture_error' });
+  }
+});
+
+
 app.post("/api/payments/paypal-webhook", async (req, res) => {
   try {
     const event = req.body || {};
     const eventType = event.event_type;
-    const env = (process.env.PAYPAL_ENV || "sandbox").toLowerCase();
-
     console.log("[PayPal Webhook] Received:", eventType, event.id);
 
     const sigCheck = await verifyPayPalWebhookSignature(req);
-    const isSimulatorEvent =
-      env !== "live" && sigCheck.reason === "missing_signature_headers";
-
-    if (!sigCheck.ok && !isSimulatorEvent) {
+    if (!sigCheck.ok) {
       console.warn("[PayPal Webhook] Signature failed:", sigCheck.reason);
       return res.status(401).json({ ok: false, error: "invalid_signature" });
     }
 
     if (eventType === "PAYMENT.CAPTURE.COMPLETED") {
       const resource = event.resource || {};
-      const referenceId =
-        resource.id ||
-        resource.supplementary_data?.related_ids?.order_id ||
-        event.id;
+      const orderId = resource.supplementary_data?.related_ids?.order_id;
       const amount = resource.amount?.value || null;
       const currency = resource.amount?.currency_code || null;
       const payerEmail = resource.payer?.email_address || null;
 
-      if (referenceId) {
-        payDb
-          .prepare(
-            `INSERT OR IGNORE INTO payments
-              (reference_id, source, status, amount, currency, payer_email, raw_payload)
-             VALUES (?, 'paypal', 'verified', ?, ?, ?, ?)`
-          )
-          .run(
-            String(referenceId).trim(),
-            amount,
-            currency,
-            payerEmail,
-            JSON.stringify(event)
-          );
-        console.log("[PayPal Webhook] Saved verified:", referenceId);
+      if (orderId && amount && currency === 'USD') {
+        const payment = payDb.prepare(
+          "SELECT * FROM payments WHERE reference_id = ? AND source = 'paypal'"
+        ).get(String(orderId));
+        if (payment && payment.status === 'pending' &&
+            payment.amount === amount && payment.currency === currency) {
+          const activateFromWebhook = db.transaction(() => {
+            const changed = payDb.prepare(`
+              UPDATE payments
+                 SET status = 'completed', payer_email = ?, raw_payload = ?, used_at = CURRENT_TIMESTAMP
+               WHERE reference_id = ? AND status = 'pending'
+            `).run(payerEmail, JSON.stringify(event), String(orderId));
+            if (changed.changes === 1) {
+              db.prepare('UPDATE users SET plan = ? WHERE id = ?').run(payment.plan_key, payment.user_id);
+            }
+          });
+          activateFromWebhook();
+          console.log('[PayPal Webhook] Verified capture and activated plan for order:', orderId);
+        } else {
+          console.warn('[PayPal Webhook] No matching pending order or amount mismatch:', orderId);
+        }
       }
     }
-
-    return res.status(200).json({ ok: true, simulator: isSimulatorEvent });
+    return res.status(200).json({ ok: true });
   } catch (err) {
     console.error("[PayPal Webhook] Error:", err);
     return res.status(500).json({ ok: false, error: "webhook_error" });
@@ -516,58 +742,16 @@ app.post("/api/payments/paypal-webhook", async (req, res) => {
 
 app.post("/api/payments/verify", (req, res) => {
   try {
+    const user = getAuthUser(req);
+    if (!user) return res.status(401).json({ ok: false, error: "authentication_required" });
     const referenceId = String(req.body?.reference_id || "").trim();
-    const email = String(req.body?.email || "")
-      .trim()
-      .toLowerCase();
-
-    if (!referenceId) {
-      return res.status(400).json({ ok: false, error: "reference_required" });
-    }
-
-    const payment = payDb
-      .prepare(`SELECT * FROM payments WHERE reference_id = ?`)
-      .get(referenceId);
-
-    if (!payment) {
-      return res.status(404).json({ ok: false, error: "payment_not_found" });
-    }
-
-    if (payment.status === "used") {
-      return res
-        .status(409)
-        .json({ ok: false, error: "reference_already_used" });
-    }
-
-    if (payment.status !== "verified") {
-      return res
-        .status(400)
-        .json({ ok: false, error: "payment_not_verified" });
-    }
-
-    const lockResult = payDb
-      .prepare(
-        `UPDATE payments
-            SET status = 'used',
-                used_by_email = ?,
-                used_at = CURRENT_TIMESTAMP
-          WHERE reference_id = ? AND status = 'verified'`
-      )
-      .run(email || null, referenceId);
-
-    if (lockResult.changes === 0) {
-      return res
-        .status(409)
-        .json({ ok: false, error: "reference_already_used" });
-    }
-
-    return res.status(200).json({
-      ok: true,
-      status: "activated",
-      reference_id: referenceId,
-      amount: payment.amount,
-      currency: payment.currency,
-    });
+    if (!referenceId) return res.status(400).json({ ok: false, error: "reference_required" });
+    const payment = payDb.prepare(
+      "SELECT * FROM payments WHERE reference_id = ? AND used_by_email IS NULL"
+    ).get(referenceId);
+    if (!payment) return res.status(404).json({ ok: false, error: "payment_not_found" });
+    if (payment.status !== "verified") return res.status(400).json({ ok: false, error: "payment_not_verified" });
+    return res.status(403).json({ ok: false, error: "manual_payment_activation_requires_admin_review" });
   } catch (err) {
     console.error("[Verify Payment] Error:", err);
     return res.status(500).json({ ok: false, error: "verify_error" });
@@ -577,108 +761,6 @@ app.post("/api/payments/verify", (req, res) => {
 
 
 
-// 2) التقاط rawBody قبل express.json() للتحقق من توقيع PayPal
-app.use(
-  express.json({
-    verify: (req, _res, buf) => {
-      req.rawBody = buf.toString("utf8");
-    },
-  })
-);
-
-// مساعد: جلب Access Token من PayPal
-async function getPayPalAccessToken() {
-  const env = (process.env.PAYPAL_ENV || "sandbox").toLowerCase();
-  const baseUrl =
-    env === "live"
-      ? "https://api-m.paypal.com"
-      : "https://api-m.sandbox.paypal.com";
-
-  const clientId = process.env.PAYPAL_CLIENT_ID;
-  const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    throw new Error("Missing PAYPAL_CLIENT_ID or PAYPAL_CLIENT_SECRET");
-  }
-
-  const auth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
-  const res = await fetch(`${baseUrl}/v1/oauth2/token`, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${auth}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials",
-  });
-
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`PayPal token error: ${res.status} ${txt}`);
-  }
-  const data = await res.json();
-  return { token: data.access_token, baseUrl };
-}
-
-// مساعد: التحقق من توقيع Webhook عبر PayPal API
-async function verifyPayPalWebhookSignature(req) {
-  const webhookId = process.env.PAYPAL_WEBHOOK_ID;
-  if (!webhookId) return { ok: false, reason: "missing_webhook_id" };
-
-  const headers = req.headers;
-  const transmissionId = headers["paypal-transmission-id"];
-  const transmissionTime = headers["paypal-transmission-time"];
-  const certUrl = headers["paypal-cert-url"];
-  const authAlgo = headers["paypal-auth-algo"];
-  const transmissionSig = headers["paypal-transmission-sig"];
-
-  // أحداث Webhook Simulator غالباً لا تحمل ترويسات توقيع كاملة
-  if (
-    !transmissionId ||
-    !transmissionTime ||
-    !certUrl ||
-    !authAlgo ||
-    !transmissionSig
-  ) {
-    return { ok: false, reason: "missing_signature_headers" };
-  }
-
-  const { token, baseUrl } = await getPayPalAccessToken();
-  const verifyRes = await fetch(
-    `${baseUrl}/v1/notifications/verify-webhook-signature`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        transmission_id: transmissionId,
-        transmission_time: transmissionTime,
-        cert_url: certUrl,
-        auth_algo: authAlgo,
-        transmission_sig: transmissionSig,
-        webhook_id: webhookId,
-        webhook_event: req.body,
-      }),
-    }
-  );
-
-  if (!verifyRes.ok) {
-    return { ok: false, reason: `verify_http_${verifyRes.status}` };
-  }
-
-  const verifyData = await verifyRes.json();
-  return {
-    ok: verifyData.verification_status === "SUCCESS",
-    reason: verifyData.verification_status,
-  };
-}
-
-
-
-
-
-   
- 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });

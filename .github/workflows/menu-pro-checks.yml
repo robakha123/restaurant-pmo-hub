@@ -1,0 +1,37 @@
+name: Menu Pro syntax checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/paypal-live-hardening]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check server JavaScript syntax
+        run: node --check menu-engineering-app/server.js
+      - name: Check package manifest
+        run: node -e "JSON.parse(require('fs').readFileSync('menu-engineering-app/package.json', 'utf8'))"
+      - name: Check inline browser JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const vm = require('vm');
+          const html = fs.readFileSync('menu-engineering-app/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          let checked = 0;
+          for (const match of scripts) {
+            if (/\bsrc\s*=/.test(match[1])) continue;
+            const source = match[2].trim();
+            if (!source) continue;
+            new vm.Script(source, { filename: `index-inline-${++checked}.js` });
+          }
+          if (!checked) throw new Error('No inline scripts found to validate');
+          console.log(`Validated ${checked} inline browser scripts`);
+          NODE
