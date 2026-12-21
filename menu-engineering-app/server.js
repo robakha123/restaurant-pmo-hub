@@ -387,6 +387,10 @@ payDb.exec(`
     used_at TEXT
   )
 `);
+const existingPaymentColumns = new Set(payDb.prepare('PRAGMA table_info(payments)').all().map(row => row.name));
+if (!existingPaymentColumns.has('user_id')) payDb.exec('ALTER TABLE payments ADD COLUMN user_id INTEGER');
+if (!existingPaymentColumns.has('plan_key')) payDb.exec('ALTER TABLE payments ADD COLUMN plan_key TEXT');
+
 
 async function getPayPalAccessToken() {
   const env = (process.env.PAYPAL_ENV || "sandbox").toLowerCase();
@@ -472,6 +476,123 @@ async function verifyPayPalWebhookSignature(req) {
   };
 }
 
+// Prices are fixed on the server. JOD display prices are converted to a USD checkout amount.
+const PAYPAL_PLAN_PRICES_USD = Object.freeze({ pro: '10.01', enterprise: '15.02' });
+
+app.post('/api/payments/paypal/create-order', async (req, res) => {
+  try {
+    const user = getAuthUser(req);
+    if (!user) return res.status(401).json({ ok: false, error: 'authentication_required' });
+    const planKey = String(req.body?.plan || '');
+    const amount = PAYPAL_PLAN_PRICES_USD[planKey];
+    if (!amount) return res.status(400).json({ ok: false, error: 'invalid_plan' });
+    if (user.plan === planKey) return res.status(409).json({ ok: false, error: 'plan_already_active' });
+
+    const { token, baseUrl } = await getPayPalAccessToken();
+    const paypalResponse = await fetch(`${baseUrl}/v2/checkout/orders`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'PayPal-Request-Id': crypto.randomUUID()
+      },
+      body: JSON.stringify({
+        intent: 'CAPTURE',
+        purchase_units: [{
+          reference_id: String(user.id),
+          custom_id: `${user.id}:${planKey}`,
+          description: `Menu Pro ${planKey} subscription`,
+          amount: { currency_code: 'USD', value: amount }
+        }],
+        application_context: {
+          brand_name: 'Menu Pro',
+          user_action: 'PAY_NOW',
+          return_url: 'https://menupro.getmenupro.com/?paypal=success',
+          cancel_url: 'https://menupro.getmenupro.com/?paypal=cancel'
+        }
+      })
+    });
+    const order = await paypalResponse.json();
+    if (!paypalResponse.ok) {
+      console.error('[PayPal create order]', paypalResponse.status, order);
+      return res.status(502).json({ ok: false, error: 'paypal_order_creation_failed' });
+    }
+    const approval = (order.links || []).find(link => link.rel === 'approve');
+    if (!order.id || !approval?.href) return res.status(502).json({ ok: false, error: 'paypal_approval_link_missing' });
+
+    payDb.prepare(`
+      INSERT INTO payments (reference_id, source, status, amount, currency, user_id, plan_key, raw_payload)
+      VALUES (?, 'paypal', 'pending', ?, 'USD', ?, ?, ?)
+      ON CONFLICT(reference_id) DO NOTHING
+    `).run(order.id, amount, user.id, planKey, JSON.stringify({ order_id: order.id }));
+    return res.json({ ok: true, approval_url: approval.href, order_id: order.id });
+  } catch (error) {
+    console.error('[PayPal create order]', error);
+    return res.status(500).json({ ok: false, error: 'order_creation_error' });
+  }
+});
+
+app.post('/api/payments/paypal/capture-order', async (req, res) => {
+  try {
+    const user = getAuthUser(req);
+    if (!user) return res.status(401).json({ ok: false, error: 'authentication_required' });
+    const orderId = String(req.body?.order_id || '').trim();
+    if (!orderId || orderId.length > 128) return res.status(400).json({ ok: false, error: 'invalid_order_id' });
+
+    const payment = payDb.prepare(
+      "SELECT * FROM payments WHERE reference_id = ? AND source = 'paypal' AND user_id = ?"
+    ).get(orderId, user.id);
+    if (!payment) return res.status(404).json({ ok: false, error: 'payment_order_not_found' });
+    if (payment.status === 'completed') {
+      return res.json({ ok: true, status: 'activated', plan: payment.plan_key, already_captured: true });
+    }
+    if (payment.status !== 'pending') return res.status(409).json({ ok: false, error: 'payment_not_pending' });
+
+    const { token, baseUrl } = await getPayPalAccessToken();
+    const captureResponse = await fetch(`${baseUrl}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'PayPal-Request-Id': `menu-pro-capture-${orderId}`
+      },
+      body: '{}'
+    });
+    const capture = await captureResponse.json();
+    if (!captureResponse.ok) {
+      // PayPal may report that the order was already captured; never activate based on this error alone.
+      console.error('[PayPal capture]', captureResponse.status, capture);
+      return res.status(502).json({ ok: false, error: 'paypal_capture_failed' });
+    }
+
+    const unit = capture.purchase_units?.[0];
+    const captureInfo = unit?.payments?.captures?.[0];
+    const expectedCustomId = `${user.id}:${payment.plan_key}`;
+    if (capture.status !== 'COMPLETED' || captureInfo?.status !== 'COMPLETED' ||
+        unit?.custom_id !== expectedCustomId ||
+        captureInfo?.amount?.currency_code !== 'USD' ||
+        captureInfo?.amount?.value !== payment.amount) {
+      return res.status(400).json({ ok: false, error: 'payment_details_mismatch' });
+    }
+
+    const activate = db.transaction(() => {
+      const updated = payDb.prepare(`
+        UPDATE payments
+           SET status = 'completed', payer_email = ?, raw_payload = ?, used_by_email = ?, used_at = CURRENT_TIMESTAMP
+         WHERE reference_id = ? AND user_id = ? AND status = 'pending'
+      `).run(capture.payer?.email_address || null, JSON.stringify(capture), user.email, orderId, user.id);
+      if (updated.changes !== 1) throw new Error('payment_already_processed');
+      db.prepare('UPDATE users SET plan = ? WHERE id = ?').run(payment.plan_key, user.id);
+    });
+    activate();
+    return res.json({ ok: true, status: 'activated', plan: payment.plan_key, amount: payment.amount, currency: 'USD' });
+  } catch (error) {
+    console.error('[PayPal capture order]', error);
+    return res.status(500).json({ ok: false, error: 'capture_error' });
+  }
+});
+
+
 app.post("/api/payments/paypal-webhook", async (req, res) => {
   try {
     const event = req.body || {};
@@ -521,58 +642,16 @@ app.post("/api/payments/paypal-webhook", async (req, res) => {
 
 app.post("/api/payments/verify", (req, res) => {
   try {
+    const user = getAuthUser(req);
+    if (!user) return res.status(401).json({ ok: false, error: "authentication_required" });
     const referenceId = String(req.body?.reference_id || "").trim();
-    const email = String(req.body?.email || "")
-      .trim()
-      .toLowerCase();
-
-    if (!referenceId) {
-      return res.status(400).json({ ok: false, error: "reference_required" });
-    }
-
-    const payment = payDb
-      .prepare(`SELECT * FROM payments WHERE reference_id = ?`)
-      .get(referenceId);
-
-    if (!payment) {
-      return res.status(404).json({ ok: false, error: "payment_not_found" });
-    }
-
-    if (payment.status === "used") {
-      return res
-        .status(409)
-        .json({ ok: false, error: "reference_already_used" });
-    }
-
-    if (payment.status !== "verified") {
-      return res
-        .status(400)
-        .json({ ok: false, error: "payment_not_verified" });
-    }
-
-    const lockResult = payDb
-      .prepare(
-        `UPDATE payments
-            SET status = 'used',
-                used_by_email = ?,
-                used_at = CURRENT_TIMESTAMP
-          WHERE reference_id = ? AND status = 'verified'`
-      )
-      .run(email || null, referenceId);
-
-    if (lockResult.changes === 0) {
-      return res
-        .status(409)
-        .json({ ok: false, error: "reference_already_used" });
-    }
-
-    return res.status(200).json({
-      ok: true,
-      status: "activated",
-      reference_id: referenceId,
-      amount: payment.amount,
-      currency: payment.currency,
-    });
+    if (!referenceId) return res.status(400).json({ ok: false, error: "reference_required" });
+    const payment = payDb.prepare(
+      "SELECT * FROM payments WHERE reference_id = ? AND used_by_email IS NULL"
+    ).get(referenceId);
+    if (!payment) return res.status(404).json({ ok: false, error: "payment_not_found" });
+    if (payment.status !== "verified") return res.status(400).json({ ok: false, error: "payment_not_verified" });
+    return res.status(403).json({ ok: false, error: "manual_payment_activation_requires_admin_review" });
   } catch (err) {
     console.error("[Verify Payment] Error:", err);
     return res.status(500).json({ ok: false, error: "verify_error" });
