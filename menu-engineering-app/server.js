@@ -391,6 +391,22 @@ const existingPaymentColumns = new Set(payDb.prepare('PRAGMA table_info(payments
 if (!existingPaymentColumns.has('user_id')) payDb.exec('ALTER TABLE payments ADD COLUMN user_id INTEGER');
 if (!existingPaymentColumns.has('plan_key')) payDb.exec('ALTER TABLE payments ADD COLUMN plan_key TEXT');
 
+payDb.exec(`
+  CREATE TABLE IF NOT EXISTS cliq_payment_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    plan_key TEXT NOT NULL,
+    amount_jod TEXT NOT NULL,
+    sender_reference TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    reviewed_by TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )
+`);
+
+
 
 async function getPayPalAccessToken() {
   const env = (process.env.PAYPAL_ENV || "sandbox").toLowerCase();
@@ -478,6 +494,59 @@ async function verifyPayPalWebhookSignature(req) {
 
 // Prices are fixed on the server. JOD display prices are converted to a USD checkout amount.
 const PAYPAL_PLAN_PRICES_USD = Object.freeze({ pro: '10.01', enterprise: '15.02' });
+
+
+app.post('/api/payments/cliq/submit', (req, res) => {
+  try {
+    const user = getAuthUser(req);
+    if (!user) return res.status(401).json({ ok: false, error: 'authentication_required' });
+    const planKey = String(req.body?.plan || '');
+    const senderReference = String(req.body?.sender_reference || '').trim().slice(0, 160);
+    const prices = { pro: '7.10', enterprise: '10.65' };
+    if (!prices[planKey]) return res.status(400).json({ ok: false, error: 'invalid_plan' });
+    if (senderReference.length < 3) return res.status(400).json({ ok: false, error: 'invalid_sender_reference' });
+    const result = db.prepare(`
+      INSERT INTO cliq_payment_requests (user_id, plan_key, amount_jod, sender_reference)
+      VALUES (?, ?, ?, ?)
+    `).run(user.id, planKey, prices[planKey], senderReference);
+    return res.status(201).json({ ok: true, request_id: result.lastInsertRowid, status: 'pending_review' });
+  } catch (error) {
+    console.error('[CliQ submit]', error);
+    return res.status(500).json({ ok: false, error: 'cliq_submission_failed' });
+  }
+});
+
+app.get('/api/admin/cliq/requests', (req, res) => {
+  if (!isAdmin(req)) return res.status(403).json({ error: 'غير مصرح' });
+  const requests = db.prepare(`
+    SELECT r.id, r.plan_key, r.amount_jod, r.sender_reference, r.status, r.created_at,
+           u.email, u.restaurant_name
+      FROM cliq_payment_requests r JOIN users u ON u.id = r.user_id
+     WHERE r.status = 'pending'
+     ORDER BY r.created_at ASC
+  `).all();
+  res.json({ requests });
+});
+
+app.post('/api/admin/cliq/requests/:id/approve', (req, res) => {
+  if (!isAdmin(req)) return res.status(403).json({ error: 'غير مصرح' });
+  const requestId = Number(req.params.id);
+  if (!Number.isSafeInteger(requestId) || requestId <= 0) return res.status(400).json({ error: 'طلب غير صالح' });
+  try {
+    const approve = db.transaction(() => {
+      const request = db.prepare("SELECT * FROM cliq_payment_requests WHERE id = ? AND status = 'pending'").get(requestId);
+      if (!request) return false;
+      db.prepare('UPDATE users SET plan = ? WHERE id = ?').run(request.plan_key, request.user_id);
+      db.prepare("UPDATE cliq_payment_requests SET status = 'approved', reviewed_by = 'admin', reviewed_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'").run(requestId);
+      return true;
+    });
+    if (!approve()) return res.status(404).json({ error: 'الطلب غير موجود أو تمت مراجعته' });
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error('[CliQ approve]', error);
+    return res.status(500).json({ error: 'تعذر اعتماد الطلب' });
+  }
+});
 
 app.post('/api/payments/paypal/create-order', async (req, res) => {
   try {
