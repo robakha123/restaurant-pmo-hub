@@ -400,16 +400,21 @@ payDb.exec(`
 
 
 async function getPayPalAccessToken() {
-  const env = (process.env.PAYPAL_ENV || "sandbox").toLowerCase();
-  const baseUrl =
-    env === "live"
-      ? "https://api-m.paypal.com"
-      : "https://api-m.sandbox.paypal.com";
+  const env = String(process.env.PAYPAL_ENV || "").trim().toLowerCase();
+  if (env !== "live" && env !== "sandbox") {
+    throw new Error("PAYPAL_ENV must be explicitly set to live or sandbox");
+  }
+  const baseUrl = env === "live"
+    ? "https://api-m.paypal.com"
+    : "https://api-m.sandbox.paypal.com";
 
-  const clientId = process.env.PAYPAL_CLIENT_ID;
-  const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
+  const clientId = String(process.env.PAYPAL_CLIENT_ID || "").trim();
+  const clientSecret = String(process.env.PAYPAL_CLIENT_SECRET || "").trim();
   if (!clientId || !clientSecret) {
     throw new Error("Missing PAYPAL_CLIENT_ID or PAYPAL_CLIENT_SECRET");
+  }
+  if (env === "live" && !String(process.env.PAYPAL_WEBHOOK_ID || "").trim()) {
+    throw new Error("PAYPAL_WEBHOOK_ID is required when PAYPAL_ENV=live");
   }
 
   const auth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
