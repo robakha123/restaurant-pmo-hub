@@ -607,32 +607,34 @@ app.post("/api/payments/paypal-webhook", async (req, res) => {
 
     if (eventType === "PAYMENT.CAPTURE.COMPLETED") {
       const resource = event.resource || {};
-      const referenceId =
-        resource.id ||
-        resource.supplementary_data?.related_ids?.order_id ||
-        event.id;
+      const orderId = resource.supplementary_data?.related_ids?.order_id;
       const amount = resource.amount?.value || null;
       const currency = resource.amount?.currency_code || null;
       const payerEmail = resource.payer?.email_address || null;
 
-      if (referenceId) {
-        payDb
-          .prepare(
-            `INSERT OR IGNORE INTO payments
-              (reference_id, source, status, amount, currency, payer_email, raw_payload)
-             VALUES (?, 'paypal', 'verified', ?, ?, ?, ?)`
-          )
-          .run(
-            String(referenceId).trim(),
-            amount,
-            currency,
-            payerEmail,
-            JSON.stringify(event)
-          );
-        console.log("[PayPal Webhook] Saved verified:", referenceId);
+      if (orderId && amount && currency === 'USD') {
+        const payment = payDb.prepare(
+          "SELECT * FROM payments WHERE reference_id = ? AND source = 'paypal'"
+        ).get(String(orderId));
+        if (payment && payment.status === 'pending' &&
+            payment.amount === amount && payment.currency === currency) {
+          const activateFromWebhook = db.transaction(() => {
+            const changed = payDb.prepare(`
+              UPDATE payments
+                 SET status = 'completed', payer_email = ?, raw_payload = ?, used_at = CURRENT_TIMESTAMP
+               WHERE reference_id = ? AND status = 'pending'
+            `).run(payerEmail, JSON.stringify(event), String(orderId));
+            if (changed.changes === 1) {
+              db.prepare('UPDATE users SET plan = ? WHERE id = ?').run(payment.plan_key, payment.user_id);
+            }
+          });
+          activateFromWebhook();
+          console.log('[PayPal Webhook] Verified capture and activated plan for order:', orderId);
+        } else {
+          console.warn('[PayPal Webhook] No matching pending order or amount mismatch:', orderId);
+        }
       }
     }
-
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error("[PayPal Webhook] Error:", err);
