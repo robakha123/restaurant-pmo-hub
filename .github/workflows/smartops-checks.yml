@@ -1,0 +1,41 @@
+name: SmartOps checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'smartops-app/**'
+      - '.github/workflows/smartops-checks.yml'
+  push:
+    branches: ['fix/smartops-*']
+    paths:
+      - 'smartops-app/**'
+      - '.github/workflows/smartops-checks.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: smartops-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: smartops-app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Check inline scripts
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          for (const file of ['public/index.html','public/stitch_smartops_luxury_mobile_login/smartops_login_activation/code.html']) {
+            const html = fs.readFileSync(file,'utf8');
+            for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+              if (!/\bsrc\s*=/.test(match[1])) new vm.Script(match[2], { filename: file });
+            }
+          }
+          NODE

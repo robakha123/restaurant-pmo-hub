@@ -4,7 +4,9 @@
   "description": "SmartOps Restaurant Operations & Shift Management System",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test",
+    "provision": "node provision.js"
   },
   "dependencies": {
     "better-sqlite3": "^11.7.0",
