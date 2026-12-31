@@ -52,3 +52,19 @@ Set `SMARTOPS_DATA_DIR` or mount a durable volume at `/app/data`. Do not bake or
 ## Checkpoint validation
 
 `npm test` runs API/security tests on temporary databases. A separate GitHub workflow checks SmartOps and runs its tests. Verify mobile browser login and staff/manager operational workflows before any real pilot.
+
+## Day 2 — owner overview and task workflow
+
+Open the owner workspace from the normal login flow. The leadership screen now reads live
+branch names, active account counts, open logs and completion counts from SQLite. Completion
+is calculated over all stored tasks, not a daily or shift-specific KPI; no percentage is
+shown for branches with no tasks. On the same screen an HQ owner can pick an active branch,
+create a task, mark it complete, and reopen it. Refreshing the page reads the persisted data.
+The owner screen is the first live workflow; the remaining Stitch screens are still prototypes.
+
+Use the staging branch with a separate empty volume. Log in with a test-only owner, check the
+branch names and empty state, create a sample task, complete/reopen it, refresh, and verify the
+same state from another authorized account. Do not use real restaurant data in staging.
+Automated tests cover overview permissions, cross-branch task creation and completion,
+input validation and idempotent completion. Browser acceptance and broader roles/features
+remain required.

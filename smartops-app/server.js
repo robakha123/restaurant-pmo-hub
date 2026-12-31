@@ -124,12 +124,39 @@ function createApp(db, { production = process.env.NODE_ENV === 'production' } = 
   // =========================================================
   // 5. مسارات التشغيل اليومي (المهام، الشفتات، البلاغات، الـ SOPs)
   // =========================================================
+  app.get('/api/overview', authRequired, requireRole('hq_owner', 'branch_manager'), (req, res) => {
+    // Every number comes from persisted records. The owner sees branches in
+    // this installation only; a branch manager sees their assigned branch.
+    const all = req.user.role === 'hq_owner';
+    const branches = db.prepare(`
+      SELECT b.id, b.name, b.city, b.status,
+        (SELECT COUNT(*) FROM tasks t WHERE t.branch_id = b.id) AS task_count,
+        (SELECT COUNT(*) FROM tasks t WHERE t.branch_id = b.id AND t.status = 'done') AS completed_count,
+        (SELECT COUNT(*) FROM logs l WHERE l.branch_id = b.id AND l.status = 'open') AS open_log_count,
+        (SELECT COUNT(*) FROM users u WHERE u.branch_id = b.id AND u.active = 1) AS active_user_count
+      FROM branches b
+      WHERE (? = 1 OR b.id = ?)
+      ORDER BY b.id
+    `).all(all ? 1 : 0, req.user.branch_id);
+    const totals = branches.reduce((sum, branch) => ({
+      branches: sum.branches + 1,
+      tasks: sum.tasks + branch.task_count,
+      completed: sum.completed + branch.completed_count,
+      open_logs: sum.open_logs + branch.open_log_count,
+      active_users: sum.active_users + branch.active_user_count
+    }), { branches: 0, tasks: 0, completed: 0, open_logs: 0, active_users: 0 });
+    res.json({ branches, totals });
+  });
+
   app.get('/api/dashboard', authRequired, (req, res) => {
     const branchId = req.user.role === 'hq_owner' && req.query.branch_id
       ? Number(req.query.branch_id)
       : req.user.branch_id;
 
     if (!Number.isSafeInteger(branchId) || branchId < 1) return res.status(400).json({ error: 'الفرع غير صالح' });
+    if (!db.prepare('SELECT id FROM branches WHERE id = ?').get(branchId)) {
+      return res.status(404).json({ error: 'الفرع غير موجود' });
+    }
     const branches = req.user.role === 'hq_owner' ? db.prepare('SELECT * FROM branches').all() : db.prepare('SELECT * FROM branches WHERE id = ?').all(branchId);
     const tasks = db.prepare('SELECT * FROM tasks WHERE branch_id = ? ORDER BY id ASC').all(branchId);
     const logs = db
@@ -166,13 +193,47 @@ function createApp(db, { production = process.env.NODE_ENV === 'production' } = 
     res.json({ ok: true, status: nextStatus });
   });
 
-  app.post('/api/tasks', authRequired, requireRole('supervisor', 'branch_manager', 'hq_owner'), (req, res) => {
-    const { section, title, priority, due_time } = req.body || {};
-    if (!title) return res.status(400).json({ error: 'عنوان المهمة مطلوب' });
+  app.patch('/api/tasks/:id/status', authRequired, (req, res) => {
+    const id = Number(req.params.id);
+    const status = req.body?.status;
+    if (!Number.isSafeInteger(id) || id < 1 || !['done', 'pending'].includes(status)) {
+      return res.status(400).json({ error: 'حالة المهمة غير صالحة' });
+    }
+    const result = db.transaction(() => {
+      const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+      if (!task || (req.user.role !== 'hq_owner' && task.branch_id !== req.user.branch_id)) return null;
+      // An explicit status, rather than a toggle, makes repeated requests safe.
+      if (task.status !== status) {
+        db.prepare(`UPDATE tasks SET status = ?, completed_by = ?,
+          completed_at = CASE WHEN ? = 'done' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id = ?`)
+          .run(status, status === 'done' ? req.user.id : null, status, id);
+      }
+      return { ok: true, status };
+    })();
+    if (!result) return res.status(404).json({ error: 'المهمة غير موجودة' });
+    res.json(result);
+  });
 
-    db.prepare('INSERT INTO tasks (branch_id, section, title, priority, due_time) VALUES (?, ?, ?, ?, ?)')
-      .run(req.user.branch_id, section || req.user.section, title.trim(), priority || 'normal', due_time || '');
-    res.json({ ok: true });
+  app.post('/api/tasks', authRequired, requireRole('supervisor', 'branch_manager', 'hq_owner'), (req, res) => {
+    const { branch_id, section, title, priority = 'normal', due_time = '' } = req.body || {};
+    const branchId = branch_id === undefined ? req.user.branch_id : Number(branch_id);
+    if (!Number.isSafeInteger(branchId) || branchId < 1) return res.status(400).json({ error: 'الفرع غير صالح' });
+    if (req.user.role !== 'hq_owner' && branchId !== req.user.branch_id) {
+      return res.status(403).json({ error: 'لا يمكنك إضافة مهمة لهذا الفرع' });
+    }
+    if (!db.prepare("SELECT id FROM branches WHERE id = ? AND status = 'active'").get(branchId)) {
+      return res.status(404).json({ error: 'الفرع غير موجود أو غير نشط' });
+    }
+    const cleanTitle = typeof title === 'string' ? title.trim() : '';
+    const cleanSection = typeof section === 'string' && section.trim() ? section.trim() : String(req.user.section || 'عام');
+    if (!cleanTitle || cleanTitle.length > 200 || cleanSection.length > 80 ||
+        !['normal', 'high'].includes(priority) ||
+        typeof due_time !== 'string' || (due_time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(due_time))) {
+      return res.status(400).json({ error: 'تحقق من عنوان المهمة والقسم والأولوية والوقت' });
+    }
+    const result = db.prepare('INSERT INTO tasks (branch_id, section, title, priority, due_time) VALUES (?, ?, ?, ?, ?)')
+      .run(branchId, cleanSection, cleanTitle, priority, due_time);
+    res.status(201).json({ ok: true, id: Number(result.lastInsertRowid) });
   });
 
   app.post('/api/logs', authRequired, (req, res) => {

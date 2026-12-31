@@ -6,7 +6,7 @@ on:
       - 'smartops-app/**'
       - '.github/workflows/smartops-checks.yml'
   push:
-    branches: ['fix/smartops-*']
+    branches: ['fix/smartops-*', 'smartops-staging']
     paths:
       - 'smartops-app/**'
       - '.github/workflows/smartops-checks.yml'
@@ -27,6 +27,7 @@ jobs:
           cache-dependency-path: smartops-app/package-lock.json
       - run: npm ci
       - run: npm test
+      - run: node --check public/hq-dashboard.js
       - name: Check inline scripts
         run: |
           node <<'NODE'
