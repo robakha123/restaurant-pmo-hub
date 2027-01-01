@@ -28,7 +28,7 @@ before(async () => {
   assert.equal(db.prepare('SELECT COUNT(*) c FROM users').get().c, 0, 'Fresh install has no seeded accounts');
   db.prepare('INSERT INTO branches (name) VALUES (?)').run('Test Branch 1');
   db.prepare('INSERT INTO branches (name) VALUES (?)').run('Test Branch 2');
-  const insert = db.prepare('INSERT INTO users (full_name, employee_code, pin_code, role, branch_id) VALUES (?, ?, ?, ?, ?)');
+  const insert = db.prepare("INSERT INTO users (full_name, employee_code, pin_code, role, branch_id, section) VALUES (?, ?, ?, ?, ?, 'Test')");
   insert.run('Test User A', 'TEST-A', await hashPassword(PASSWORD), 'staff', 1);
   insert.run('Test User B', 'TEST-B', await hashPassword(PASSWORD), 'staff', 2);
   insert.run('Test Owner', 'TEST-HQ', await hashPassword(PASSWORD), 'hq_owner', 1);

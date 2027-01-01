@@ -68,3 +68,26 @@ same state from another authorized account. Do not use real restaurant data in s
 Automated tests cover overview permissions, cross-branch task creation and completion,
 input validation and idempotent completion. Browser acceptance and broader roles/features
 remain required.
+
+## Team workflow checkpoint — owner, employee and supervisor
+
+The employee and supervisor now start on the live department task page. A branch
+manager starts on the live management overview, scoped to their own branch. Other
+prototype tabs are labeled as designs.
+
+Task access is based on role, branch and normalized department name. Staff and
+supervisors see and complete/reopen tasks for their own branch and department.
+A supervisor can create tasks for that department only. Branch managers can
+manage tasks for their own branch; HQ can manage all branches in this installation.
+This is a department-level collaboration policy (not yet assignment to an
+individual employee or independent restaurant tenant). Staff and supervisors
+only receive their own personal log and handover records through the dashboard API.
+
+For a staging acceptance test, provision a test staff account in the same test
+branch and department that will be entered on the task form. Pick a unique
+test-only password locally; do not send passwords or real employee information
+in chat or GitHub. Create a department task from the owner interface, sign
+in to staff in another browser profile, refresh and complete the task. Refresh
+the owner dashboard and verify the completion count. The existing automated
+tests cover department and branch isolation, supervisor creation and the
+owner/staff handoff. A separate real-browser acceptance test is needed.

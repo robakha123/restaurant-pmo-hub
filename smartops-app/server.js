@@ -124,6 +124,31 @@ function createApp(db, { production = process.env.NODE_ENV === 'production' } = 
   // =========================================================
   // 5. مسارات التشغيل اليومي (المهام، الشفتات، البلاغات، الـ SOPs)
   // =========================================================
+  // Department names are shared by provisioned accounts and assigned tasks.
+  // For this checkpoint staff/supervisors operate on their assigned department;
+  // branch managers operate on their branch and HQ on this installation.
+  const departmentKey = value => String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  const sectionScoped = user => ['staff', 'supervisor'].includes(user.role);
+  function canAccessTask(user, task) {
+    if (user.role === 'hq_owner') return true;
+    if (task.branch_id !== user.branch_id) return false;
+    if (user.role === 'branch_manager') return true;
+    return sectionScoped(user) && departmentKey(task.section) === departmentKey(user.section);
+  }
+  function tasksForBranch(user, branchId) {
+    return db.prepare('SELECT * FROM tasks WHERE branch_id = ? ORDER BY id ASC')
+      .all(branchId).filter(task => canAccessTask(user, task));
+  }
+
+  app.get('/api/my-tasks', authRequired, requireRole('staff', 'supervisor', 'branch_manager', 'hq_owner'), (req, res) => {
+    const tasks = tasksForBranch(req.user, req.user.branch_id);
+    res.json({
+      user: publicUser(req.user),
+      tasks,
+      totals: { all: tasks.length, done: tasks.filter(task => task.status === 'done').length }
+    });
+  });
+
   app.get('/api/overview', authRequired, requireRole('hq_owner', 'branch_manager'), (req, res) => {
     // Every number comes from persisted records. The owner sees branches in
     // this installation only; a branch manager sees their assigned branch.
@@ -158,21 +183,22 @@ function createApp(db, { production = process.env.NODE_ENV === 'production' } = 
       return res.status(404).json({ error: 'الفرع غير موجود' });
     }
     const branches = req.user.role === 'hq_owner' ? db.prepare('SELECT * FROM branches').all() : db.prepare('SELECT * FROM branches WHERE id = ?').all(branchId);
-    const tasks = db.prepare('SELECT * FROM tasks WHERE branch_id = ? ORDER BY id ASC').all(branchId);
+    const tasks = tasksForBranch(req.user, branchId);
+    const limited = sectionScoped(req.user);
     const logs = db
       .prepare(
         `SELECT logs.*, users.full_name AS user_name
          FROM logs LEFT JOIN users ON logs.user_id = users.id
-         WHERE logs.branch_id = ? ORDER BY logs.id DESC LIMIT 30`
+         WHERE logs.branch_id = ? AND (? = 0 OR logs.user_id = ?) ORDER BY logs.id DESC LIMIT 30`
       )
-      .all(branchId);
+      .all(branchId, limited ? 1 : 0, req.user.id);
     const shifts = db
       .prepare(
         `SELECT shifts.*, users.full_name AS user_name
          FROM shifts LEFT JOIN users ON shifts.user_id = users.id
-         WHERE shifts.branch_id = ? ORDER BY shifts.id DESC LIMIT 15`
+         WHERE shifts.branch_id = ? AND (? = 0 OR shifts.user_id = ?) ORDER BY shifts.id DESC LIMIT 15`
       )
-      .all(branchId);
+      .all(branchId, limited ? 1 : 0, req.user.id);
     const sops = db.prepare('SELECT * FROM sops').all().map((s) => ({
       ...s,
       steps: JSON.parse(s.steps_json || '[]')
@@ -183,7 +209,7 @@ function createApp(db, { production = process.env.NODE_ENV === 'production' } = 
 
   app.post('/api/tasks/:id/toggle', authRequired, (req, res) => {
     const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(Number(req.params.id));
-    if (!task || (req.user.role !== 'hq_owner' && task.branch_id !== req.user.branch_id)) return res.status(404).json({ error: 'المهمة غير موجودة' });
+    if (!task || !canAccessTask(req.user, task)) return res.status(404).json({ error: 'المهمة غير موجودة' });
 
     const nextStatus = task.status === 'done' ? 'pending' : 'done';
     db.prepare(`UPDATE tasks SET status = ?, completed_by = ?,
@@ -201,7 +227,7 @@ function createApp(db, { production = process.env.NODE_ENV === 'production' } = 
     }
     const result = db.transaction(() => {
       const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
-      if (!task || (req.user.role !== 'hq_owner' && task.branch_id !== req.user.branch_id)) return null;
+      if (!task || !canAccessTask(req.user, task)) return null;
       // An explicit status, rather than a toggle, makes repeated requests safe.
       if (task.status !== status) {
         db.prepare(`UPDATE tasks SET status = ?, completed_by = ?,
@@ -230,6 +256,9 @@ function createApp(db, { production = process.env.NODE_ENV === 'production' } = 
         !['normal', 'high'].includes(priority) ||
         typeof due_time !== 'string' || (due_time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(due_time))) {
       return res.status(400).json({ error: 'تحقق من عنوان المهمة والقسم والأولوية والوقت' });
+    }
+    if (req.user.role === 'supervisor' && departmentKey(cleanSection) !== departmentKey(req.user.section)) {
+      return res.status(403).json({ error: 'يمكن للمشرف إضافة مهام لقسمه فقط' });
     }
     const result = db.prepare('INSERT INTO tasks (branch_id, section, title, priority, due_time) VALUES (?, ?, ?, ?, ?)')
       .run(branchId, cleanSection, cleanTitle, priority, due_time);

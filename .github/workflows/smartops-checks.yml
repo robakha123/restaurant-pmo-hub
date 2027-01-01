@@ -28,6 +28,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: node --check public/hq-dashboard.js
+      - run: node --check public/team-tasks.js
       - name: Check inline scripts
         run: |
           node <<'NODE'
