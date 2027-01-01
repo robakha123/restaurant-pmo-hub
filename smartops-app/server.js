@@ -4,7 +4,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { openDatabase } = require('./database');
-const { normalizeCode, validPassword, verifyPassword, hashToken, isCredential } = require('./credentials');
+const { normalizeCode, validPassword, hashPassword, verifyPassword, hashToken, isCredential } = require('./credentials');
 
 function createApp(db, { production = process.env.NODE_ENV === 'production' } = {}) {
   const app = express();
@@ -119,6 +119,128 @@ function createApp(db, { production = process.env.NODE_ENV === 'production' } = 
     if (token) db.prepare('DELETE FROM sessions WHERE token = ?').run(hashToken(token));
     res.clearCookie(COOKIE, cookieOptions);
     res.json({ ok: true });
+  });
+
+  // Team administration. The browser never receives passwords or hashes.
+  // HQ accounts remain operator-provisioned; a manager cannot grant a
+  // privilege equal to or greater than their own.
+  const teamRoles = user => user.role === 'hq_owner'
+    ? ['staff', 'supervisor', 'branch_manager']
+    : user.role === 'branch_manager' ? ['staff', 'supervisor'] : [];
+  const canManageAccount = (actor, account) => actor.id !== account.id &&
+    teamRoles(actor).includes(account.role) &&
+    (actor.role === 'hq_owner' || actor.branch_id === account.branch_id);
+  const currentTeamActor = req => {
+    const actor = db.prepare(`
+      SELECT users.* FROM sessions INNER JOIN users ON sessions.user_id = users.id
+      WHERE sessions.token = ? AND sessions.expires_at > ? AND users.active = 1
+    `).get(req.token, Date.now());
+    return actor && isCredential(actor.pin_code) && teamRoles(actor).length ? actor : null;
+  };
+  function teamAccount(user) {
+    return { ...publicUser(user), active: user.active === 1, needs_reset: !isCredential(user.pin_code) };
+  }
+  function teamText(value, max) {
+    if (typeof value !== 'string') return null;
+    const clean = value.normalize('NFC').trim().replace(/\s+/g, ' ');
+    return clean && clean.length <= max && !/[\u0000-\u001f\u007f]/.test(clean) ? clean : null;
+  }
+  function checkTeamRate(req, res) {
+    const retry = consumeLimit('team:' + hashToken(String(req.user.id)), 30);
+    if (retry) {
+      res.set('Retry-After', String(retry)).status(429).json({ error: 'محاولات إدارة الحسابات كثيرة، يرجى المحاولة لاحقاً' });
+      return false;
+    }
+    return true;
+  }
+  function teamError(res, result) {
+    if (result === 'unauthorized') return res.status(401).json({ error: 'انتهت جلسة الإدارة، يرجى تسجيل الدخول' });
+    if (result === 'scope') return res.status(403).json({ error: 'لا يمكنك إدارة هذه الصلاحية أو هذا الفرع' });
+    if (result === 'missing') return res.status(404).json({ error: 'الحساب أو الفرع غير متاح' });
+    if (result === 'duplicate') return res.status(409).json({ error: 'الرقم الوظيفي مستخدم، اختاري رقماً آخر' });
+    if (result === 'reset') return res.status(409).json({ error: 'يجب تعيين كلمة مرور جديدة قبل تفعيل هذا الحساب' });
+    return res.status(400).json({ error: 'بيانات الحساب غير صالحة' });
+  }
+
+  app.get('/api/team', authRequired, requireRole('hq_owner', 'branch_manager'), (req, res) => {
+    const actor = req.user;
+    const branches = db.prepare(`
+      SELECT id, name, city FROM branches WHERE status = 'active' AND (? = 1 OR id = ?) ORDER BY name, id
+    `).all(actor.role === 'hq_owner' ? 1 : 0, actor.branch_id);
+    const users = db.prepare(`
+      SELECT * FROM users WHERE role IN ('staff','supervisor','branch_manager')
+      AND (? = 1 OR branch_id = ?) ORDER BY full_name, id
+    `).all(actor.role === 'hq_owner' ? 1 : 0, actor.branch_id)
+      .filter(user => canManageAccount(actor, user)).map(teamAccount);
+    res.json({ branches, users, roles: teamRoles(actor) });
+  });
+
+  app.post('/api/team', authRequired, requireRole('hq_owner', 'branch_manager'), async (req, res, next) => {
+    try {
+      const { employee_code, full_name, section, branch_id, role, password } = req.body || {};
+      const code = normalizeCode(employee_code), name = teamText(full_name, 120), department = teamText(section, 80);
+      if (!code || !name || !department || !Number.isSafeInteger(branch_id) || branch_id < 1 || !validPassword(password)) {
+        return res.status(400).json({ error: 'تحققي من الاسم والرقم الوظيفي والقسم وكلمة المرور (15–128 حرفاً)' });
+      }
+      if (!teamRoles(req.user).includes(role) || (req.user.role !== 'hq_owner' && branch_id !== req.user.branch_id)) {
+        return teamError(res, 'scope');
+      }
+      if (!db.prepare("SELECT id FROM branches WHERE id = ? AND status = 'active'").get(branch_id)) return teamError(res, 'missing');
+      if (!checkTeamRate(req, res)) return;
+      if (db.prepare('SELECT id FROM users WHERE UPPER(employee_code) = ?').get(code)) return teamError(res, 'duplicate');
+      const hash = await hashPassword(password);
+      const result = db.transaction(() => {
+        const actor = currentTeamActor(req);
+        if (!actor) return 'unauthorized';
+        if (!teamRoles(actor).includes(role) || (actor.role !== 'hq_owner' && branch_id !== actor.branch_id)) return 'scope';
+        if (!db.prepare("SELECT id FROM branches WHERE id = ? AND status = 'active'").get(branch_id)) return 'missing';
+        if (db.prepare('SELECT id FROM users WHERE UPPER(employee_code) = ?').get(code)) return 'duplicate';
+        const row = db.prepare('INSERT INTO users(full_name,employee_code,pin_code,role,section,branch_id) VALUES(?,?,?,?,?,?)')
+          .run(name, code, hash, role, department, branch_id);
+        return teamAccount(db.prepare('SELECT * FROM users WHERE id = ?').get(row.lastInsertRowid));
+      })();
+      if (typeof result === 'string') return teamError(res, result);
+      res.status(201).json({ user: result });
+    } catch (error) { next(error); }
+  });
+  app.patch('/api/team/:id/status', authRequired, requireRole('hq_owner', 'branch_manager'), (req, res) => {
+    const id = Number(req.params.id), { active } = req.body || {};
+    if (!Number.isSafeInteger(id) || id < 1 || typeof active !== 'boolean') return teamError(res, 'invalid');
+    const result = db.transaction(() => {
+      const actor = currentTeamActor(req);
+      if (!actor) return 'unauthorized';
+      const account = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+      if (!account || !canManageAccount(actor, account)) return 'missing';
+      if (active && !isCredential(account.pin_code)) return 'reset';
+      if (active && !db.prepare("SELECT id FROM branches WHERE id = ? AND status = 'active'").get(account.branch_id)) return 'missing';
+      db.prepare('UPDATE users SET active = ? WHERE id = ?').run(active ? 1 : 0, id);
+      if (!active) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
+      return teamAccount(db.prepare('SELECT * FROM users WHERE id = ?').get(id));
+    })();
+    if (typeof result === 'string') return teamError(res, result);
+    res.json({ user: result });
+  });
+  app.post('/api/team/:id/reset-password', authRequired, requireRole('hq_owner', 'branch_manager'), async (req, res, next) => {
+    try {
+      const id = Number(req.params.id), { password } = req.body || {};
+      if (!Number.isSafeInteger(id) || id < 1 || !validPassword(password)) return teamError(res, 'invalid');
+      const target = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+      if (!target || !canManageAccount(req.user, target)) return teamError(res, 'missing');
+      if (!checkTeamRate(req, res)) return;
+      const hash = await hashPassword(password);
+      const result = db.transaction(() => {
+        const actor = currentTeamActor(req);
+        if (!actor) return 'unauthorized';
+        const account = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+        if (!account || !canManageAccount(actor, account)) return 'missing';
+        db.prepare('UPDATE users SET pin_code = ? WHERE id = ?').run(hash, id);
+        db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
+        db.prepare('DELETE FROM login_limits WHERE bucket = ?').run('account:' + hashToken(normalizeCode(account.employee_code) || account.employee_code));
+        return { ok: true };
+      })();
+      if (typeof result === 'string') return teamError(res, result);
+      res.json(result);
+    } catch (error) { next(error); }
   });
 
   // =========================================================

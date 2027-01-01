@@ -91,3 +91,22 @@ in to staff in another browser profile, refresh and complete the task. Refresh
 the owner dashboard and verify the completion count. The existing automated
 tests cover department and branch isolation, supervisor creation and the
 owner/staff handoff. A separate real-browser acceptance test is needed.
+
+## Team administration checkpoint
+
+HQ owners and branch managers can open **الفريق والصلاحيات** in the app.
+HQ may manage staff, supervisors and branch managers across branches in this
+installation. Branch managers can only manage staff and supervisors in their
+own branch. HQ account provisioning stays operator-only. The team directory
+never exposes credential hashes or passwords. Account creation requires a
+unique employee code, full name, valid active branch, department, allowed role
+and an initial password of 15–128 characters. Deactivating a subordinate account
+revokes sessions; resetting its password revokes sessions and clears the
+account's login throttle. Activation preserves an existing valid password;
+a reset-required account must first receive a new password.
+
+This is an administrator-assigned password flow, not a self-service invitation
+or mandatory first-use change flow. Keep staging test-only; use a different
+password for each test account. The real-user invitation/change-password
+experience, audit trail, multi-restaurant tenant boundaries and browser
+acceptance remain outstanding before a public launch.

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartOps · الفريق والصلاحيات</title>
+<style>
+:root{color-scheme:dark;--bg:#08070b;--card:#15121c;--line:#332941;--text:#f3eff8;--muted:#b8b0c3;--accent:#d3bbff;--green:#34d399;--danger:#ffb4ab}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font:15px system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse at top right,#25153e 0,transparent 30%),var(--bg);color:var(--text)}main{width:min(1120px,100%);margin:auto;padding:25px 18px 40px}h1,h2,p{margin:0}h1{font-size:clamp(26px,4.5vw,35px);line-height:1.4}h2{font-size:19px;line-height:1.5}.muted{color:var(--muted);font-size:13px;line-height:1.65}.brand{color:var(--accent);font-weight:700;font-size:13px;margin-bottom:5px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{margin-bottom:20px}.layout{display:grid;grid-template-columns:minmax(285px,36%) minmax(0,1fr);gap:16px;align-items:start}.card{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:17px}.stack{display:grid;gap:13px}.form{margin-top:15px;display:grid;gap:12px}.field{min-width:0}label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}button,input,select{font:inherit}input,select{width:100%;min-height:44px;border:1px solid #463a57;background:#100d15;color:var(--text);padding:10px 12px;border-radius:11px}button{cursor:pointer;min-height:42px;border:1px solid var(--line);border-radius:11px;padding:9px 13px;background:#272132;color:var(--text);font-weight:650}button.primary{background:var(--accent);border-color:var(--accent);color:#23123f}button.danger{border-color:#75404a;color:var(--danger)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled,input:disabled,select:disabled{cursor:not-allowed;opacity:.55}.feedback{background:#110e15;border:1px solid var(--line);border-radius:12px;padding:11px 13px;line-height:1.6;margin:12px 0}.feedback.error{color:var(--danger);border-color:#713c49}.feedback.success{color:var(--green);border-color:#286447}[hidden]{display:none!important}.filters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0}.filters .search{grid-column:1/-1}.account{border:1px solid var(--line);padding:13px;border-radius:13px;display:grid;gap:10px;overflow-wrap:anywhere}.name{font-size:16px;font-weight:700}.tag{border:1px solid #554663;color:var(--accent);border-radius:20px;padding:3px 8px;font-size:12px}.tag.active{color:var(--green);border-color:#276448}.tag.inactive{color:var(--muted)}.tag.reset{color:#f6cc93;border-color:#715137}.account-actions{display:flex;gap:7px;flex-wrap:wrap}.account-actions button{font-size:12px}.empty{color:var(--muted);padding:13px 0}.dialog{width:min(460px,calc(100% - 28px));background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:17px;padding:20px}.dialog::backdrop{background:#000b}.password-note{margin-top:5px}.code{direction:ltr;text-align:left;font-family:ui-monospace,monospace}.code-inline{direction:ltr;unicode-bidi:isolate}
+@media(max-width:760px){.layout{grid-template-columns:1fr}main{padding:18px 12px 35px}.card{padding:15px}}@media(max-width:350px){.filters{grid-template-columns:1fr}}
+</style>
+<script src="/team-admin.js" defer></script>
+</head>
+<body>
+<main>
+<header class="row"><div><div class="brand">SmartOps · إدارة المطعم</div><h1>الفريق والصلاحيات</h1><p class="muted">إضافة الموظفين وتحديد الفرع والقسم والصلاحية.</p></div><button type="button" id="refresh">تحديث الفريق</button></header>
+<p id="feedback" class="feedback" role="status" aria-live="polite">جاري تحميل الفريق…</p>
+<div class="layout">
+<section class="card">
+<h2>إضافة عضو للفريق</h2>
+<form id="create-form" class="form">
+<div class="field"><label for="full-name">اسم الموظف</label><input id="full-name" required maxlength="120" autocomplete="off" placeholder="الاسم الكامل"></div>
+<div class="field"><label for="employee-code">الرقم الوظيفي</label><input id="employee-code" class="code" required minlength="3" maxlength="40" pattern="[A-Za-z0-9_\-]{3,40}" autocomplete="off" placeholder="EMP001"><p class="muted password-note">حروف إنجليزية وأرقام، ويمكن استخدام - و _.</p></div>
+<div class="field"><label for="branch">الفرع</label><select id="branch" required></select></div>
+<div class="field"><label for="section">القسم</label><input id="section" maxlength="80" required list="section-options" placeholder="المطبخ، الصالة، الباريستا…"><datalist id="section-options"><option value="المطبخ"><option value="الصالة"><option value="الاستقبال"><option value="الباريستا"><option value="الإدارة"></datalist><p class="muted password-note">استخدمي اسم القسم نفسه عند إسناد المهام.</p></div>
+<div class="field"><label for="role">الصلاحية</label><select id="role" required></select><p class="muted password-note" id="role-hint"></p></div>
+<div class="field"><label for="password">كلمة المرور الأولية</label><input id="password" type="password" required minlength="15" maxlength="128" autocomplete="new-password"><p class="muted password-note">15 حرفاً على الأقل. شاركيها مع الموظف بشكل خاص فقط؛ لن تظهر في القائمة.</p></div>
+<button id="create" type="submit" class="primary" disabled>إنشاء الحساب</button>
+</form>
+</section>
+<section class="card">
+<div class="row"><div><h2>أعضاء الفريق</h2><p class="muted" id="count">—</p></div></div>
+<div class="filters">
+<div class="search"><label for="search">بحث</label><input id="search" type="search" autocomplete="off" placeholder="اسم أو رقم وظيفي أو قسم"></div>
+<div><label for="branch-filter">الفرع</label><select id="branch-filter"><option value="">كل الفروع المتاحة</option></select></div>
+<div><label for="status-filter">الحالة</label><select id="status-filter"><option value="">الكل</option><option value="active">نشط</option><option value="inactive">موقوف</option><option value="reset">يحتاج كلمة مرور جديدة</option></select></div>
+</div>
+<div id="accounts" class="stack"></div>
+</section>
+</div>
+</main>
+<dialog class="dialog" id="reset-dialog"><h2>تعيين كلمة مرور جديدة</h2><p class="muted" id="reset-user"></p>
+<form id="reset-form" class="form"><div><label for="reset-password">كلمة المرور الجديدة</label><input id="reset-password" type="password" required minlength="15" maxlength="128" autocomplete="new-password"><p class="muted password-note">تنتهي جلسات دخول الحساب فور حفظ كلمة المرور الجديدة.</p></div>
+<p id="reset-error" class="feedback error" role="alert" hidden></p><div class="row"><button type="submit" class="primary" id="reset-submit">حفظ كلمة المرور</button><button type="button" id="reset-cancel">إلغاء</button></div></form></dialog>
+</body></html>
