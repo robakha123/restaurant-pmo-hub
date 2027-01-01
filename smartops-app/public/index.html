@@ -98,39 +98,42 @@
   </div>
 
   <script>
-    const TOKEN_KEY = 'smartops_token';
+    // Remove any legacy bearer token; sessions now use an HttpOnly cookie.
+    localStorage.removeItem('smartops_token');
     let currentUser = null;
     let activeScreenUrl = '';
 
     const ROLE_SCREENS = {
       staff: [
-        { title: 'مهام الشفت', url: '/stitch-screen/smartops_staff_shift_tasks' },
-        { title: 'تسجيل سريع', url: '/stitch-screen/smartops_quick_log' },
-        { title: 'تسليم الشفت', url: '/stitch-screen/smartops_shift_handover' },
-        { title: 'إنهاء الشفت', url: '/stitch-screen/smartops_end_handover_shift' },
-        { title: 'دليل المهام', url: '/stitch-screen/smartops_role_catalog_guide' }
+        { title: 'مهام القسم', url: '/stitch-screen/smartops_staff_shift_tasks' },
+        { title: 'تسجيل سريع (تصميم)', url: '/stitch-screen/smartops_quick_log' },
+        { title: 'تسليم الشفت (تصميم)', url: '/stitch-screen/smartops_shift_handover' },
+        { title: 'إنهاء الشفت (تصميم)', url: '/stitch-screen/smartops_end_handover_shift' },
+        { title: 'دليل المهام (تصميم)', url: '/stitch-screen/smartops_role_catalog_guide' }
       ],
       supervisor: [
-        { title: 'لوحة مشرف القسم', url: '/stitch-screen/smartops_section_supervisor' },
-        { title: 'مهام الشفت', url: '/stitch-screen/smartops_staff_shift_tasks' },
-        { title: 'تسليم الشفت', url: '/stitch-screen/smartops_shift_handover' },
-        { title: 'تسجيل سريع', url: '/stitch-screen/smartops_quick_log' },
-        { title: 'إجراءات SOPs', url: '/stitch-screen/smartops_roles_sops' }
+        { title: 'مهام القسم', url: '/stitch-screen/smartops_staff_shift_tasks' },
+        { title: 'لوحة المشرف (تصميم)', url: '/stitch-screen/smartops_section_supervisor' },
+        { title: 'تسليم الشفت (تصميم)', url: '/stitch-screen/smartops_shift_handover' },
+        { title: 'تسجيل سريع (تصميم)', url: '/stitch-screen/smartops_quick_log' },
+        { title: 'إجراءات SOPs (تصميم)', url: '/stitch-screen/smartops_roles_sops' }
       ],
       branch_manager: [
-        { title: 'لوحة مدير الفرع', url: '/stitch-screen/smartops_branch_manager' },
-        { title: 'جدولة الفريق', url: '/stitch-screen/smartops_team_shifts' },
-        { title: 'سجلات العمليات', url: '/stitch-screen/smartops_operations_logs' },
-        { title: 'الأدوار و SOPs', url: '/stitch-screen/smartops_roles_sops' },
-        { title: 'دليل الكتالوج', url: '/stitch-screen/smartops_role_catalog_guide' }
+        { title: 'لوحة مدير الفرع', url: '/stitch-screen/smartops_hq_owner_view' },
+        { title: 'الفريق والصلاحيات', url: '/stitch-screen/smartops_team_admin' },
+        { title: 'جدولة الفريق (تصميم)', url: '/stitch-screen/smartops_team_shifts' },
+        { title: 'سجلات العمليات (تصميم)', url: '/stitch-screen/smartops_operations_logs' },
+        { title: 'الأدوار و SOPs (تصميم)', url: '/stitch-screen/smartops_roles_sops' },
+        { title: 'دليل الكتالوج (تصميم)', url: '/stitch-screen/smartops_role_catalog_guide' }
       ],
       hq_owner: [
         { title: 'لوحة المالك (HQ)', url: '/stitch-screen/smartops_hq_owner_view' },
-        { title: 'لوحة مدير الفرع', url: '/stitch-screen/smartops_branch_manager' },
-        { title: 'سجلات العمليات', url: '/stitch-screen/smartops_operations_logs' },
-        { title: 'جدولة الشفتات', url: '/stitch-screen/smartops_team_shifts' },
-        { title: 'الأدوار و SOPs', url: '/stitch-screen/smartops_roles_sops' },
-        { title: 'الباقات والفوترة', url: '/stitch-screen/smartops_plans_billing' }
+        { title: 'الفريق والصلاحيات', url: '/stitch-screen/smartops_team_admin' },
+        { title: 'لوحة مدير الفرع (تصميم)', url: '/stitch-screen/smartops_branch_manager' },
+        { title: 'سجلات العمليات (تصميم)', url: '/stitch-screen/smartops_operations_logs' },
+        { title: 'جدولة الشفتات (تصميم)', url: '/stitch-screen/smartops_team_shifts' },
+        { title: 'الأدوار و SOPs (تصميم)', url: '/stitch-screen/smartops_roles_sops' },
+        { title: 'الباقات والفوترة (تصميم)', url: '/stitch-screen/smartops_plans_billing' }
       ]
     };
 
@@ -168,30 +171,24 @@
           });
         }
 
-        // 2. إذا كنا في شاشة التفعيل والدخول (smartops_login_activation)
+        // Login form uses explicit fields, not button text or sample credentials.
         if (activeScreenUrl.includes('smartops_login_activation')) {
-          const handleStitchLogin = async (e) => {
-            const btn = e.target.closest('button, a');
-            if (!btn) return;
-            const txt = (btn.innerText || '').toLowerCase();
-            if (txt.includes('back') || txt.includes('رجوع')) {
-              e.preventDefault();
-              loadScreen('/stitch-screen/smartops_welcome');
-              return;
-            }
-            if (txt.includes('sign') || txt.includes('login') || txt.includes('activate') || txt.includes('continue') || txt.includes('دخول') || txt.includes('تفعيل')) {
-              e.preventDefault();
-              const inputs = Array.from(doc.querySelectorAll('input'));
-              const codeVal = (inputs[0]?.value || 'EMP101').trim();
-              const pinVal = (inputs[1]?.value || '1111').trim();
-              await performLogin(codeVal, pinVal);
-            }
-          };
-          doc.addEventListener('click', handleStitchLogin);
-          doc.addEventListener('submit', async (e) => {
+          const form = doc.getElementById('smartops-login');
+          const submit = doc.getElementById('login-submit');
+          const error = doc.getElementById('login-error');
+          doc.getElementById('login-back')?.addEventListener('click', () => loadScreen('/stitch-screen/smartops_welcome'));
+          form?.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const inputs = Array.from(doc.querySelectorAll('input'));
-            await performLogin((inputs[0]?.value || 'EMP101').trim(), (inputs[1]?.value || '1111').trim());
+            if (submit.disabled) return;
+            error.textContent = '';
+            submit.disabled = true;
+            try {
+              await performLogin(doc.getElementById('employee-code').value.trim(),
+                doc.getElementById('password').value);
+            } catch (err) {
+              error.textContent = err.message;
+              submit.disabled = false;
+            }
           });
         }
 
@@ -216,14 +213,10 @@
     });
 
     async function apiFetch(url, options = {}) {
-      const token = localStorage.getItem(TOKEN_KEY) || '';
       const res = await fetch(url, {
         ...options,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: 'Bearer ' + token } : {}),
-          ...(options.headers || {})
-        }
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-SmartOps-Request': '1', ...(options.headers || {}) }
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'خطأ في الاتصال');
@@ -231,21 +224,16 @@
     }
 
     async function performLogin(employee_code, pin_code) {
-      try {
-        const data = await apiFetch('/api/login', {
-          method: 'POST',
-          body: JSON.stringify({ employee_code, pin_code })
-        });
-        localStorage.setItem(TOKEN_KEY, data.token);
-        await bootSession();
-      } catch (err) {
-        alert(err.message + '\n(للتجربة: EMP101 / 1111 أو SUP201 / 2222 أو MGR301 / 3333 أو HQ999 / 9999)');
-      }
+      await apiFetch('/api/login', {
+        method: 'POST',
+        body: JSON.stringify({ employee_code, pin_code })
+      });
+      await bootSession(true);
     }
 
     async function logout() {
-      await apiFetch('/api/logout', { method: 'POST' }).catch(() => {});
-      localStorage.removeItem(TOKEN_KEY);
+      try { await apiFetch('/api/logout', { method: 'POST' }); }
+      catch (err) { alert(err.message); return; }
       currentUser = null;
       document.getElementById('top-bar').classList.add('hidden');
       loadScreen('/stitch-screen/smartops_welcome');
@@ -262,23 +250,19 @@
       `).join('');
     }
 
-    async function bootSession() {
-      const token = localStorage.getItem(TOKEN_KEY);
-      if (!token) {
-        loadScreen('/stitch-screen/smartops_welcome');
-        return;
-      }
+    async function bootSession(fromLogin = false) {
       try {
         const me = await apiFetch('/api/me');
         currentUser = me.user;
         document.getElementById('top-bar').classList.remove('hidden');
         document.getElementById('user-badge').textContent = `${currentUser.full_name} • ${currentUser.branch_name}`;
         document.getElementById('role-label').textContent = ROLE_LABELS[currentUser.role] || currentUser.role;
-
         const screens = ROLE_SCREENS[currentUser.role] || ROLE_SCREENS.staff;
         loadScreen(screens[0].url);
-      } catch (e) {
-        localStorage.removeItem(TOKEN_KEY);
+      } catch (err) {
+        currentUser = null;
+        document.getElementById('top-bar').classList.add('hidden');
+        if (fromLogin) throw err;
         loadScreen('/stitch-screen/smartops_welcome');
       }
     }
@@ -295,14 +279,24 @@
     async function refreshLiveTasks() {
       const data = await apiFetch('/api/dashboard');
       const list = document.getElementById('live-tasks-list');
-      list.innerHTML = data.tasks.map(t => `
-        <div onclick="toggleLiveTask(${t.id})" class="glass-pill cursor-pointer p-2.5 rounded-xl flex items-center justify-between text-xs">
-          <span class="${t.status === 'done' ? 'line-through text-slate-400' : 'text-white font-bold'}">${t.title}</span>
-          <span class="text-[10px] px-2 py-0.5 rounded-full ${t.status === 'done' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
-            ${t.status === 'done' ? 'مكتملة' : 'قيد التنفيذ'}
-          </span>
-        </div>
-      `).join('');
+      list.replaceChildren();
+      for (const task of data.tasks) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'glass-pill w-full p-2.5 rounded-xl flex items-center justify-between text-xs';
+        const title = document.createElement('span');
+        title.textContent = task.title;
+        title.className = task.status === 'done' ? 'line-through text-slate-400' : 'text-white font-bold';
+        const status = document.createElement('span');
+        status.textContent = task.status === 'done' ? 'مكتملة' : 'قيد التنفيذ';
+        status.className = 'text-[10px] px-2 py-0.5 rounded-full ' + (task.status === 'done' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300');
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          try { await toggleLiveTask(task.id); } catch (err) { alert(err.message); button.disabled = false; }
+        });
+        button.append(title, status);
+        list.appendChild(button);
+      }
     }
 
     async function toggleLiveTask(id) {
@@ -326,97 +320,7 @@
       alert('تم حفظ السجل في قاعدة البيانات بنجاح!');
     }
 
-    window.addEventListener('DOMContentLoaded', bootSession);
+    window.addEventListener('DOMContentLoaded', () => bootSession());
   </script>
-<script src="menupro-advisor-upgrade.js"></script>    
-  <script>
-(function () {
-  if (window.__MP_EXEC_BOARD_INSTALLED__) return;
-  window.__MP_EXEC_BOARD_INSTALLED__ = true;
-
-  function renderBoard() {
-    if (document.querySelector(".mp-exec-board")) return;
-
-    var host =
-      document.querySelector("main") ||
-      document.querySelector("#root") ||
-      document.querySelector("#app") ||
-      document.body;
-    if (!host) return;
-
-    var style = document.createElement("style");
-    style.id = "mp-exec-board-style";
-    style.textContent =
-      ".mp-exec-board{margin:14px auto;max-width:520px;padding:14px;border-radius:16px;background:#fff;border:1px solid #e5e7eb;color:#111827;font-family:inherit;box-shadow:0 6px 20px rgba(0,0,0,.06)}" +
-      ".mp-exec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}" +
-      ".mp-exec-title{margin:0;font-size:15px;font-weight:700;color:#7f1d1d}" +
-      ".mp-exec-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fef2f2;color:#991b1b}" +
-      ".mp-exec-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}" +
-      ".mp-exec-card{padding:10px;border-radius:12px;background:#f9fafb;border:1px solid #f3f4f6}" +
-      ".mp-exec-card span{display:block;font-size:11px;color:#6b7280}" +
-      ".mp-exec-card strong{display:block;font-size:14px;margin-top:2px;color:#111827}" +
-      ".mp-exec-box{padding:10px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;line-height:1.5;color:#78350f}" +
-      ".mp-exec-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}" +
-      ".mp-exec-btn{border:none;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer}" +
-      ".mp-exec-btn.main{background:#7f1d1d;color:#fff}" +
-      ".mp-exec-btn.sec{background:#f3f4f6;color:#111827}";
-    document.head.appendChild(style);
-
-    var board = document.createElement("section");
-    board.className = "mp-exec-board";
-    board.innerHTML =
-      '<div class="mp-exec-head">' +
-        '<h3 class="mp-exec-title">قراءة سريعة واستشارات المنيو</h3>' +
-        '<span class="mp-exec-badge">نشط</span>' +
-      "</div>" +
-      '<div class="mp-exec-grid">' +
-        '<div class="mp-exec-card"><span>دور المدير</span><strong>مراقبة الهوامش والتكلفة</strong></div>' +
-        '<div class="mp-exec-card"><span>دور الموظف / الشيف</span><strong>الالتزام بالمعايير والوصفات</strong></div>' +
-      "</div>" +
-      '<div class="mp-exec-box">' +
-        "<strong>توصية تشغيلية:</strong> راجع الأصناف الأعلى تكلفة وذات الهوامش الأقل، ووحّد أوزان الحصص قبل تعديل الأسعار." +
-      "</div>" +
-      '<div class="mp-exec-actions">' +
-        '<button type="button" class="mp-exec-btn main" id="mpCopySummaryBtn">نسخ ملخص الاستشارة</button>' +
-      "</div>";
-
-    host.appendChild(board);
-
-    var copyBtn = document.getElementById("mpCopySummaryBtn");
-    if (copyBtn) {
-      copyBtn.onclick = function () {
-        var txt =
-          "قراءة سريعة واستشارات المنيو:\n" +
-          "- المدير: مراقبة الهوامش والتكلفة\n" +
-          "- الموظف/الشيف: الالتزام بالمعايير والوصفات\n" +
-          "- التوصية: راجع الأصناف الأعلى تكلفة وذات الهوامش الأقل، ووحّد أوزان الحصص قبل تعديل الأسعار.";
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).catch(function () {});
-        }
-        copyBtn.textContent = "تم النسخ ✓";
-        setTimeout(function () {
-          copyBtn.textContent = "نسخ ملخص الاستشارة";
-        }, 1800);
-      };
-    }
-  }
-
-  function boot() {
-    renderBoard();
-    var obs = new MutationObserver(function () {
-      if (!document.querySelector(".mp-exec-board")) {
-        renderBoard();
-      }
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
-})();
-</script>
 </body>
 </html>
